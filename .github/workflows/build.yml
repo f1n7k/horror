@@ -1,4 +1,5 @@
 name: Build iOS
+run-name: YOHaku - ${{ github.sha }}
 
 on:
   push:
