@@ -14,15 +14,18 @@ The campaign is designed around a roughly three-hour first playthrough, but the 
 - iOS 17 or newer
 - XcodeGen
 
-## Generate and open the Xcode project
+## Build through GitHub Actions
 
-```bash
-brew install xcodegen
-xcodegen generate
-open YOHaku.xcodeproj
-```
+The repository includes `.github/workflows/build.yml`. It is deliberately **manual-only**: commits do not start builds automatically.
 
-Select an iPhone simulator or connected device, set your signing team if Xcode requests it, and run the `YOHaku` scheme.
+1. Open the repository's **Actions** tab.
+2. Select **Build iOS**.
+3. Press **Run workflow** and confirm the `main` branch.
+4. When the run finishes, open it and download the `YOHaku-unsigned-IPA` artifact.
+
+The workflow generates the Xcode project with XcodeGen, builds for a generic iOS device, and packages the app as an unsigned IPA. This verifies compilation on a GitHub-hosted macOS runner without requiring a Mac locally.
+
+**Signing note:** the produced IPA is unsigned. It is a build artifact, not a directly installable App Store/TestFlight package. Installing it on a physical iPhone requires signing with an Apple Developer certificate and a matching provisioning profile. Those credentials are not stored in this repository.
 
 ## Structure
 
