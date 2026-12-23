@@ -14,10 +14,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 USER_AGENT = "YOHaku/0.2 (https://github.com/f1n7k/horror; iOS survival horror build)"
 API = "https://api.polyhaven.com"
 ASSETS = {
-    "concrete": ("Diffuse", "nor_gl", "Rough"),
-    "metal_plate": ("Diffuse", "nor_gl", "Rough"),
-    "snow_02": ("Diffuse", "nor_gl", "Rough"),
-    "rust_coarse_01": ("Diffuse", "nor_gl", "Rough"),
+    "concrete": ("concrete", ("Diffuse", "nor_gl", "Rough")),
+    "metal_plate_02": ("metal_plate", ("Diffuse", "nor_gl", "Rough")),
+    "snow_02": ("snow_02", ("Diffuse", "nor_gl", "Rough")),
+    "rust_coarse_01": ("rust_coarse_01", ("Diffuse", "nor_gl", "Rough")),
 }
 
 
@@ -75,7 +75,7 @@ def prepare_icon() -> None:
     print("Prepared supplied YOHaku icon and station menu artwork.")
 
 
-def download_asset(asset_id: str, channels: tuple[str, ...], output_dir: pathlib.Path) -> int:
+def download_asset(asset_id: str, filename_prefix: str, channels: tuple[str, ...], output_dir: pathlib.Path) -> int:
     try:
         metadata = json.loads(get_bytes(f"{API}/files/{asset_id}").decode("utf-8"))
     except Exception as error:
@@ -103,7 +103,7 @@ def download_asset(asset_id: str, channels: tuple[str, ...], output_dir: pathlib
         url = resolution[extension].get("url")
         if not url:
             continue
-        destination = output_dir / f"{asset_id}_{role_names[channel]}.{extension}"
+        destination = output_dir / f"{filename_prefix}_{role_names[channel]}.{extension}"
         if destination.exists() and destination.stat().st_size > 1024:
             downloaded += 1
             continue
@@ -124,8 +124,8 @@ def main() -> None:
     texture_dir = ROOT / "Resources" / "Textures"
     texture_dir.mkdir(parents=True, exist_ok=True)
     count = 0
-    for asset_id, channels in ASSETS.items():
-        count += download_asset(asset_id, channels, texture_dir)
+    for asset_id, (filename_prefix, channels) in ASSETS.items():
+        count += download_asset(asset_id, filename_prefix, channels, texture_dir)
     print(f"Poly Haven PBR maps available: {count}")
     print("Authored fallback materials are used when a remote texture is unavailable.")
 
