@@ -80,7 +80,7 @@ enum ProceduralWorld {
             }
 
             addWallMarkings(root, room: room, centerX: centerX, material: trim)
-            addRoomVariation(root, room: room, centerX: centerX, wall: wall, trim: trim)
+            addRoomVariation(root: root, room: room, centerX: centerX, wall: wall, trim: trim)
 
             if local == 1 || local == 3 || local == 5 {
                 let id = room
