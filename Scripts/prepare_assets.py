@@ -14,10 +14,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 USER_AGENT = "YOHaku/0.2 (https://github.com/f1n7k/horror; iOS survival horror build)"
 API = "https://api.polyhaven.com"
 ASSETS = {
-    "concrete": ("concrete", ("Diffuse", "nor_gl", "Rough")),
-    "metal_plate_02": ("metal_plate", ("Diffuse", "nor_gl", "Rough")),
-    "snow_02": ("snow_02", ("Diffuse", "nor_gl", "Rough")),
-    "rust_coarse_01": ("rust_coarse_01", ("Diffuse", "nor_gl", "Rough")),
+    "concrete": ("concrete", ("AO", "Diffuse", "nor_gl", "Rough", "Metal")),
+    "metal_plate_02": ("metal_plate", ("AO", "Diffuse", "nor_gl", "Rough", "Metal")),
+    "snow_02": ("snow_02", ("AO", "Diffuse", "nor_gl", "Rough", "Metal")),
+    "rust_coarse_01": ("rust_coarse_01", ("AO", "Diffuse", "nor_gl", "Rough", "Metal")),
 }
 
 
@@ -83,7 +83,7 @@ def download_asset(asset_id: str, filename_prefix: str, channels: tuple[str, ...
         return 0
 
     downloaded = 0
-    role_names = {"Diffuse": "albedo", "nor_gl": "normal", "Rough": "roughness"}
+    role_names = {"AO": "ao", "Diffuse": "albedo", "nor_gl": "normal", "Rough": "roughness", "Metal": "metalness"}
     for channel in channels:
         channel_data = next(
             (value for key, value in metadata.items() if key.lower() == channel.lower()),

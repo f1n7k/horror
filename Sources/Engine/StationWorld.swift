@@ -194,21 +194,42 @@ enum StationWorld {
     }
 
     private static func material(asset: String, tint: UIColor, roughness: CGFloat, metalness: CGFloat = 0) -> SCNMaterial {
-        let m = SCNMaterial()
-        m.lightingModel = .physicallyBased
-        m.diffuse.contents = texture("\(asset)_albedo")
-        if m.diffuse.contents == nil { m.diffuse.contents = tint }
-        m.normal.contents = texture("\(asset)_normal")
-        m.roughness.contents = texture("\(asset)_roughness") ?? NSNumber(value: Double(roughness))
-        m.metalness.contents = NSNumber(value: Double(metalness))
-        m.diffuse.wrapS = .repeat; m.diffuse.wrapT = .repeat
-        m.normal.wrapS = .repeat; m.normal.wrapT = .repeat
-        m.roughness.wrapS = .repeat; m.roughness.wrapT = .repeat
-        m.diffuse.contentsTransform = SCNMatrix4MakeScale(3, 3, 1)
-        m.normal.contentsTransform = SCNMatrix4MakeScale(3, 3, 1)
-        m.roughness.contentsTransform = SCNMatrix4MakeScale(3, 3, 1)
-        m.isDoubleSided = true
-        return m
+        let material = SCNMaterial()
+        material.lightingModel = .physicallyBased
+
+        if let albedo = texture("\(asset)_albedo") {
+            material.diffuse.contents = albedo
+        } else {
+            material.diffuse.contents = tint
+        }
+        if let normal = texture("\(asset)_normal") {
+            material.normal.contents = normal
+        }
+        if let roughnessMap = texture("\(asset)_roughness") {
+            material.roughness.contents = roughnessMap
+        } else {
+            material.roughness.contents = NSNumber(value: Double(roughness))
+        }
+        if let metalnessMap = texture("\(asset)_metalness") {
+            material.metalness.contents = metalnessMap
+        } else {
+            material.metalness.contents = NSNumber(value: Double(metalness))
+        }
+        if let ambientOcclusion = texture("\(asset)_ao") {
+            material.ambientOcclusion.contents = ambientOcclusion
+        }
+
+        let textureProperties = [
+            material.diffuse, material.normal, material.roughness,
+            material.metalness, material.ambientOcclusion
+        ]
+        for property in textureProperties {
+            property.wrapS = .repeat
+            property.wrapT = .repeat
+            property.contentsTransform = SCNMatrix4MakeScale(3, 3, 1)
+        }
+        material.isDoubleSided = true
+        return material
     }
 
     private static func texture(_ name: String) -> UIImage? {
