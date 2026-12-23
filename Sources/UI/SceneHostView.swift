@@ -1,5 +1,6 @@
 import SwiftUI
 import SceneKit
+import UIKit
 
 struct SceneHostView: UIViewRepresentable {
     @ObservedObject var store: GameStore
