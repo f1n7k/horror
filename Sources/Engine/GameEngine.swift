@@ -438,8 +438,10 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
                 .moveBy(x: 4.9, y: 0, z: 0, duration: 0.82),
                 .fadeOut(duration: 0.12)
             ]))
-        AudioDirector.shared.playPowerOn()
-        store?.announce("Шлюз разблокирован. Внутренний контур станции открыт.")
+        DispatchQueue.main.async { [weak store] in
+            AudioDirector.shared.playPowerOn()
+            store?.announce("Шлюз разблокирован. Внутренний контур станции открыт.")
+        }
     }
 
     private func canOccupy(x: Float, z: Float) -> Bool {
