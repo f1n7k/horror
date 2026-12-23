@@ -10,7 +10,7 @@ struct GameHUD: View {
         GeometryReader { proxy in
             ZStack {
                 SceneHostView(engine: store.engine)
-                    .blur(radius: store.coldBlur)
+                    .blur(radius: CGFloat(store.coldBlur))
                     .ignoresSafeArea()
 
                 // The look surface sits between the movement pad and action buttons.
@@ -134,7 +134,7 @@ struct GameHUD: View {
     }
 
     private var joystick: some View {
-        let size = 124 * store.joystickSize
+        let size: CGFloat = 124 * CGFloat(store.joystickSize)
         return ZStack {
             Circle().fill(.black.opacity(0.28)).frame(width: size, height: size)
             Circle().stroke(.white.opacity(0.42), lineWidth: 1).frame(width: size * 0.86, height: size * 0.86)
@@ -192,7 +192,7 @@ struct GameHUD: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(.white.opacity(0.16))
-                    Capsule().fill(tint).frame(width: max(0, geo.size.width * value / 100))
+                    Capsule().fill(tint).frame(width: max(0, geo.size.width * CGFloat(value / 100)))
                 }
             }
             .frame(height: 4)
@@ -256,7 +256,7 @@ struct GameHUD: View {
             VStack(spacing: 0) {
                 LinearGradient(colors: [.black.opacity(store.eyelidProgress), .black.opacity(store.eyelidProgress * 0.4), .clear],
                                startPoint: .top, endPoint: .bottom)
-                    .frame(height: size.height * 0.53 * store.eyelidProgress)
+                    .frame(height: size.height * 0.53 * CGFloat(store.eyelidProgress))
                 Spacer(minLength: 0)
                 LinearGradient(colors: [.clear, .black.opacity(store.eyelidProgress * 0.4), .black.opacity(store.eyelidProgress)],
                                startPoint: .top, endPoint: .bottom)
