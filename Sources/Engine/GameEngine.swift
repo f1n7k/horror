@@ -264,6 +264,13 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         activeInteraction = item
         interactionElapsed = 0
         interactionDuration = duration
+        let target = item.node.worldPosition
+        let targetDX = target.x - camera.position.x
+        let targetDZ = target.z - camera.position.z
+        if hypot(targetDX, targetDZ) > 0.1 {
+            yaw = atan2(-targetDX, -targetDZ)
+            camera.eulerAngles = SCNVector3(pitch, yaw, 0)
+        }
         interactionBaseYaw = yaw
         interactionOffset = 0
         lastInteractionOffset = 0
@@ -277,8 +284,9 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
     func cancelInteraction() {
         activeInteraction = nil
         interactionTargetOffset = nil
+        interactionBaseYaw = yaw
         interactionOffset = 0
-        yaw = interactionBaseYaw
+        lastInteractionOffset = 0
         camera.eulerAngles = SCNVector3(pitch, yaw, 0)
     }
 
@@ -431,8 +439,9 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
             if case .radio = item.kind { radioWaitTimer = 0 }
             activeInteraction = nil
             interactionTargetOffset = nil
+            interactionBaseYaw = yaw
             interactionOffset = 0
-            yaw = interactionBaseYaw
+            lastInteractionOffset = 0
             camera.eulerAngles = SCNVector3(pitch, yaw, 0)
         }
     }
