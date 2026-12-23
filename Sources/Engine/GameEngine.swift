@@ -408,8 +408,8 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         if z > -29.3 {
             guard abs(x) < 10.0 else { return false }
         } else if z > -55.0 {
-            let inWestRoom = x > -15.7 && x < -3.55 && z < -31.5 && z > -48.4
-            let inEastRoom = x > 3.55 && x < 15.7 && z < -31.8 && z > -48.5
+            let inWestRoom = x > -15.7 && x < -3.55 && z < -30.45 && z > -48.4
+            let inEastRoom = x > 3.55 && x < 15.7 && z < -30.65 && z > -48.5
             let inCorridor = abs(x) < 3.62
             guard inWestRoom || inEastRoom || inCorridor else { return false }
         }
