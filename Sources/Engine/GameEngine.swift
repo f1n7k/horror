@@ -37,6 +37,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
     private var scareNode: SCNNode?
     private var isCollapsing = false
     private var collapseElapsed: TimeInterval = 0
+    private var collapseRevealTriggered = false
     private var closeCreature: SCNNode?
     private var lastStorePublish: TimeInterval = 0
     private var radioWaitTimer: TimeInterval = 0
@@ -203,7 +204,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
             degrees = -min(15, abs(angle) * (15.0 / 110.0))
         } else {
             let value = abs(angle)
-            degrees = min(15, value * (8.0 / 67.0))
+            degrees = value <= 67 ? value * (8.0 / 67.0) : 8.0 + (value - 67.0) * (7.0 / 43.0)
         }
         interactionTargetOffset = degrees * .pi / 180
     }
@@ -338,8 +339,8 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         updateFootsteps(dt)
         if elapsed - lastStorePublish > 0.35 {
             lastStorePublish = elapsed
-            let blur = coldBlur()
-            let lids = isCollapsing ? min(1, collapseElapsed / 7.3) : 0
+            let blur = max(coldBlur(), isCollapsing ? min(9.0, collapseElapsed * 1.6) : 0)
+            let lids = isCollapsing ? min(1, max(0, (collapseElapsed - 2.8) / 4.5)) : 0
             let temp = currentTemperature
             let charge = currentBattery
             let hp = currentHealth
@@ -505,6 +506,9 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         guard scareNode == nil else { return }
         let peek = makeCreature()
         peek.position = position
+        let dx = camera.position.x - position.x
+        let dz = camera.position.z - position.z
+        peek.eulerAngles.y = atan2(-dx, -dz)
         peek.scale = SCNVector3(0.92, 0.92, 0.92)
         peek.opacity = 0
         scene.rootNode.addChildNode(peek)
@@ -523,6 +527,9 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let node = makeCreature()
         node.name = "the_listener"
         node.position = position
+        let dx = camera.position.x - position.x
+        let dz = camera.position.z - position.z
+        node.eulerAngles.y = atan2(-dx, -dz)
         node.opacity = 0.98
         scene.rootNode.addChildNode(node)
         creature = node
@@ -564,18 +571,18 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         sprinting = false
         movement = .zero
         collapseElapsed = 0
+        collapseRevealTriggered = false
         activeInteraction = nil
         let monster = makeCreature()
         monster.position = SCNVector3(0, -1.95, -1.65)
-        monster.eulerAngles.y = .pi
+        monster.eulerAngles.y = 0
         monster.scale = SCNVector3(0.78, 0.78, 0.78)
-        monster.eulerAngles.y = .pi
         camera.addChildNode(monster)
         closeCreature = monster
         AudioDirector.shared.playScare()
         camera.runAction(.group([
             .move(to: SCNVector3(camera.position.x, 0.45, camera.position.z), duration: 2.0),
-            .rotateTo(x: 0.42, y: CGFloat(yaw), z: 0, duration: 2.0, usesShortestUnitArc: true)
+            .rotateTo(x: -0.48, y: CGFloat(yaw), z: 0, duration: 2.0, usesShortestUnitArc: true)
         ]))
         DispatchQueue.main.async { [weak store] in
             store?.announce("Пальцы перестают слушаться. Нужно согреться…")
@@ -585,8 +592,12 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
     private func updateCollapse(_ dt: TimeInterval) {
         collapseElapsed += dt
         camera.camera?.fieldOfView = CGFloat(88 - min(22, collapseElapsed * 2.8))
-        if let monster = closeCreature, collapseElapsed > 2.1 {
-            let reveal = min(1, (collapseElapsed - 2.1) / 1.6)
+        if collapseElapsed > 5.0 && !collapseRevealTriggered {
+            collapseRevealTriggered = true
+            AudioDirector.shared.playScare()
+        }
+        if let monster = closeCreature, collapseElapsed > 5.0 {
+            let reveal = min(1, (collapseElapsed - 5.0) / 1.45)
             monster.opacity = CGFloat(reveal)
             monster.position.z = -1.65 + Float(reveal) * 0.22
         }
