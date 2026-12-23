@@ -65,7 +65,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         spot.intensity = 1050
         spot.spotInnerAngle = 24
         spot.spotOuterAngle = 58
-        spot.falloffExponent = 1.35
+        spot.attenuationFalloffExponent = 1.35
         spot.attenuationStartDistance = 0.2
         spot.attenuationEndDistance = 24
         spot.castsShadow = true
