@@ -22,6 +22,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
     private var scareTimer: TimeInterval = 58
     private var creatureAttackCooldown: TimeInterval = 0
     private var flashlightOn = true
+    private var airlockDoorOpen = false
     private var heaterOn = false
     private var activeInteraction: WorldInteractable?
     private var interactionElapsed: TimeInterval = 0
@@ -127,6 +128,15 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let result = StationWorld.build(in: scene)
         interactables = result.interactables
         collisions = result.collisions
+        if let store {
+            var removedFuses = 0
+            for item in interactables {
+                if case .fuse = item.kind, removedFuses < store.fuses {
+                    item.node.removeFromParentNode()
+                    removedFuses += 1
+                }
+            }
+        }
         currentTemperature = store?.bodyTemperature ?? 36.8
         currentBattery = store?.battery ?? 100
         currentHealth = store?.health ?? 100
@@ -135,6 +145,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         camera.eulerAngles = SCNVector3(0, 0, 0)
         movement = .zero
         flashlightOn = true
+        airlockDoorOpen = false
         flashlight.light?.intensity = 1700
         elapsed = 0; survivalTick = 0; batteryTick = 0; footstepTick = 0; saveTick = 0
         scareTimer = 58; creatureAttackCooldown = 0
@@ -389,6 +400,9 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let p = camera.position
         let nextX = p.x + dx
         let nextZ = p.z + dz
+        if !airlockDoorOpen && p.z >= -4.96 && nextZ < -4.96 && abs(nextX) < 2.05 {
+            openAirlockDoor()
+        }
         if canOccupy(x: nextX, z: p.z) { camera.position.x = nextX }
         if canOccupy(x: camera.position.x, z: nextZ) { camera.position.z = nextZ }
         if severity > 0.35 {
@@ -399,12 +413,25 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         }
     }
 
+    private func openAirlockDoor() {
+        guard !airlockDoorOpen else { return }
+        airlockDoorOpen = true
+        scene.rootNode.childNode(withName: "frosted_airlock_door", recursively: true)?
+            .runAction(.sequence([
+                .moveBy(x: 4.9, y: 0, z: 0, duration: 0.82),
+                .fadeOut(duration: 0.12)
+            ]))
+        AudioDirector.shared.playPowerOn()
+        store?.announce("Шлюз разблокирован. Внутренний контур станции открыт.")
+    }
+
     private func canOccupy(x: Float, z: Float) -> Bool {
         guard abs(x) < 29.5, z > -55.0, z < 40 else { return false }
         let radius: Float = 0.37
         if z > -6.45 {
             // The exterior is open. The only hard boundary is the station facade around the airlock.
-            for block in collisions where abs(block.z - (-5.8)) < 0.01 {
+            for block in collisions where block.z > -6.5 && block.z < -5.0 {
+                if airlockDoorOpen && abs(block.x) < 0.01 { continue }
                 if abs(x - block.x) < block.halfWidth + radius && abs(z - block.z) < block.halfDepth + radius { return false }
             }
             return true

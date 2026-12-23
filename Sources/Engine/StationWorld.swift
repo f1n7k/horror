@@ -180,6 +180,7 @@ enum StationWorld {
         collisions += [
             CollisionBlock(x: -10.2, z: -5.8, halfWidth: 7.8, halfDepth: 0.6),
             CollisionBlock(x: 10.2, z: -5.8, halfWidth: 7.8, halfDepth: 0.6),
+            CollisionBlock(x: 0, z: -5.42, halfWidth: 2.4, halfDepth: 0.1),
             CollisionBlock(x: -10.4, z: -17.5, halfWidth: 0.42, halfDepth: 11.2),
             CollisionBlock(x: 10.4, z: -17.5, halfWidth: 0.42, halfDepth: 11.2),
             CollisionBlock(x: -10.0, z: -29.0, halfWidth: 0.4, halfDepth: 0.28),
