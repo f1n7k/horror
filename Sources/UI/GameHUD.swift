@@ -246,7 +246,7 @@ struct GameHUD: View {
         .frame(width: min(340, UIScreen.main.bounds.width * 0.48))
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13))
         .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.18), lineWidth: 1))
-        .position(x: UIScreen.main.bounds.width * 0.515, y: UIScreen.main.bounds.height * 0.52)
+        .position(x: UIScreen.main.bounds.width * 0.515, y: UIScreen.main.bounds.height * 0.35)
     }
 
     private func coldOverlay(size: CGSize) -> some View {

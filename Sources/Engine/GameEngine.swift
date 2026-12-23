@@ -294,6 +294,23 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
     }
 
     func cancelInteraction() {
+        if let item = activeInteraction {
+            switch item.kind {
+            case .generator:
+                scene.rootNode.childNode(withName: "generator_rotor", recursively: true)?.removeAllActions()
+                scene.rootNode.childNode(withName: "generator_lever", recursively: true)?.removeAllActions()
+            case .radio:
+                let screen = scene.rootNode.childNode(withName: "radio_screen", recursively: true)
+                screen?.removeAllActions()
+                screen?.opacity = 1
+                scene.rootNode.childNode(withName: "radio_knob", recursively: true)?.removeAllActions()
+            case .heater:
+                scene.rootNode.childNode(withName: "heater_switch", recursively: true)?.removeAllActions()
+            case .fuse:
+                break
+            }
+        }
+        yaw = interactionBaseYaw + interactionOffset
         activeInteraction = nil
         interactionTargetOffset = nil
         interactionBaseYaw = yaw
@@ -468,6 +485,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
                 store?.finishInteraction(kind: item.kind)
             }
             if case .radio = item.kind { radioWaitTimer = 0 }
+            yaw = interactionBaseYaw + interactionOffset
             activeInteraction = nil
             interactionTargetOffset = nil
             interactionBaseYaw = yaw
