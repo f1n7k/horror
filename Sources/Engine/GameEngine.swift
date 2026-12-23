@@ -200,10 +200,10 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let angle = lastInteractionOffset * 180 / .pi
         let degrees: Float
         if angle < 0 {
-            degrees = -min(15, abs(angle) * 0.12 + (abs(angle) > 90 ? (abs(angle) - 90) * 0.041 : 0))
+            degrees = -min(15, abs(angle) * (15.0 / 110.0))
         } else {
             let value = abs(angle)
-            degrees = value <= 67 ? value * 0.12 : 8.04 + (value - 67) * (6.96 / 43)
+            degrees = min(15, value * (8.0 / 67.0))
         }
         interactionTargetOffset = degrees * .pi / 180
     }
@@ -367,7 +367,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let magnitude = Float(max(1, hypot(movement.x, movement.y)))
         let ix = Float(movement.x) / magnitude
         let iy = Float(movement.y) / magnitude
-        let severity = max(0, min(1, (36.8 - currentTemperature) / 5.2))
+        let severity = Float(max(0, min(1, (36.8 - currentTemperature) / 5.2)))
         let baseSpeed: Float = sprinting ? 5.2 : 3.35
         let speed = baseSpeed * (1 - severity * (sprinting ? 0.56 : 0.42))
         let fx = -sin(yaw), fz = -cos(yaw)
