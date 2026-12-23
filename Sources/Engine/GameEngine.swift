@@ -380,8 +380,11 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let speed = baseSpeed * (1 - severity * (sprinting ? 0.56 : 0.42))
         let fx = -sin(yaw), fz = -cos(yaw)
         let rx = cos(yaw), rz = -sin(yaw)
-        let dx = (fx * iy + rx * ix) * speed * Float(dt)
-        let dz = (fz * iy + rz * ix) * speed * Float(dt)
+        let deltaTime = Float(dt)
+        let forwardDistance = iy * speed * deltaTime
+        let strafeDistance = ix * speed * deltaTime
+        let dx = fx * forwardDistance + rx * strafeDistance
+        let dz = fz * forwardDistance + rz * strafeDistance
         let p = camera.position
         let nextX = p.x + dx
         let nextZ = p.z + dz
