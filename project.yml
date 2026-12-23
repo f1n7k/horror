@@ -15,8 +15,8 @@ targets:
     platform: iOS
     sources:
       - path: Sources
-    resources:
       - path: Assets.xcassets
+    resources:
       - path: Resources/Textures
         type: folder
       - path: Resources/ASSET_CREDITS.txt

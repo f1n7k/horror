@@ -113,6 +113,8 @@ enum StationWorld {
         addBox(root, "lobby_back_east_center", SCNVector3(5.0, 2.8, -29.0), SCNVector3(2.8, 5.5, 0.45), concrete)
         addBox(root, "lobby_back_east_pier", SCNVector3(10.0, 2.8, -29.0), SCNVector3(0.8, 5.5, 0.45), concrete)
         addBox(root, "lobby_back_lintel", SCNVector3(0, 5.0, -29), SCNVector3(20.8, 1.2, 0.45), concrete)
+        addBox(root, "generator_threshold_floor", SCNVector3(-8.35, 0.02, -29.9), SCNVector3(2.5, 0.28, 1.8), steel)
+        addBox(root, "operations_threshold_floor", SCNVector3(8.35, 0.02, -29.9), SCNVector3(2.5, 0.28, 1.8), steel)
 
         // Corridor is a connecting space, not the whole game. Side rooms have distinct floor plans.
         addBox(root, "corridor_floor", SCNVector3(0, 0.02, -42), SCNVector3(8.2, 0.28, 27), steel)
@@ -148,6 +150,8 @@ enum StationWorld {
         for i in 0..<5 {
             addCeilingLamp(root, at: SCNVector3(Float(i % 2) * 3.4 - 1.7, 5.22, -11.5 - Float(i) * 7.4), lens: cyan)
         }
+        addCeilingLamp(root, at: SCNVector3(-10.2, 5.22, -39.8), lens: cyan)
+        addCeilingLamp(root, at: SCNVector3(10.2, 5.22, -40.0), lens: red)
 
         // Lived-in props: reception, cabinets, crates, benches, wall panels, exposed conduits.
         addDesk(root, at: SCNVector3(0, 0.62, -21.2), steel: steel, dark: dark, screen: cyan)

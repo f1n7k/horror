@@ -498,14 +498,16 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
     private func updateThermal(_ dt: TimeInterval) {
         guard let store else { return }
         let outside = camera.position.z > -6.4
-        let warmZone = heaterOn && distance(camera.position, SCNVector3(3.4, 0, -17.0)) < 7.5
-        if warmZone {
+        let heaterZone = heaterOn && distance(camera.position, SCNVector3(3.4, 0, -17.0)) < 7.5
+        let generatorHeatZone = store.generatorOnline && distance(camera.position, SCNVector3(-10.2, 0, -39.5)) < 8.0
+        if heaterZone || generatorHeatZone {
             currentTemperature = min(36.8, currentTemperature + 0.012 * dt)
         } else {
             let ambient = outside ? -34.0 : -7.0
+            let heatLossRate = outside ? 0.00023 : 0.00010
             let difference = max(0, currentTemperature - ambient)
             let sprintFactor = sprinting ? 1.24 : 1.0
-            currentTemperature = max(24, currentTemperature - difference * 0.000075 * dt * store.difficulty.coldMultiplier * sprintFactor)
+            currentTemperature = max(24, currentTemperature - difference * heatLossRate * dt * store.difficulty.coldMultiplier * sprintFactor)
         }
         if currentTemperature <= 32.2 && !isCollapsing { beginHypothermiaCollapse() }
     }
