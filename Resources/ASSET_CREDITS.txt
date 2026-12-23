@@ -1,0 +1,14 @@
+YŌHAKU — ASSET CREDITS
+
+App icon and menu artwork: supplied by the project owner.
+
+PBR texture maps: Poly Haven (CC0)
+- Concrete
+- Metal Plate
+- Snow 02
+- Rust Coarse 01
+
+Poly Haven asset library: https://polyhaven.com
+Poly Haven API and attribution information: https://polyhaven.com/our-api
+
+Station geometry, equipment assembly, creature assembly, lighting setup and game code: original project content.

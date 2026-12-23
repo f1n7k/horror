@@ -2,121 +2,158 @@ import SwiftUI
 
 struct GameHUD: View {
     @EnvironmentObject private var store: GameStore
-    @State private var lookTranslation: CGSize = .zero
-    @State private var joystickOffset: CGSize = .zero
-    private let joystickRadius: CGFloat = 56
+    @State private var previousDrag = CGSize.zero
+    @State private var joystickOffset = CGSize.zero
+    private let joystickRadius: CGFloat = 48
 
     var body: some View {
-        GeometryReader { geometry in
+        GeometryReader { proxy in
             ZStack {
-                // Right-side look pad: delta-based so sensitivity does not depend on total drag length.
-                Rectangle()
-                    .fill(Color.white.opacity(0.001))
-                    .frame(width: geometry.size.width * 0.53, height: geometry.size.height * 0.78)
-                    .position(x: geometry.size.width * 0.72, y: geometry.size.height * 0.52)
+                SceneHostView(engine: store.engine)
+                    .blur(radius: store.coldBlur)
+                    .ignoresSafeArea()
+
+                // The look surface sits between the movement pad and action buttons.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(width: proxy.size.width * 0.56, height: proxy.size.height)
+                    .position(x: proxy.size.width * 0.515, y: proxy.size.height * 0.5)
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { value in
-                                let delta = CGSize(width: value.translation.width - lookTranslation.width,
-                                                   height: value.translation.height - lookTranslation.height)
-                                lookTranslation = value.translation
+                                store.engine.setLooking(true)
+                                let delta = CGSize(width: value.translation.width - previousDrag.width,
+                                                   height: value.translation.height - previousDrag.height)
+                                previousDrag = value.translation
                                 store.engine.look(delta: delta)
                             }
-                            .onEnded { _ in lookTranslation = .zero }
+                            .onEnded { _ in
+                                previousDrag = .zero
+                                store.engine.setLooking(false)
+                            }
                     )
 
-                VStack {
+                Circle()
+                    .stroke(.white.opacity(0.48), lineWidth: 1)
+                    .frame(width: 8, height: 8)
+                    .position(x: proxy.size.width * 0.515, y: proxy.size.height * 0.5)
+                    .allowsHitTesting(false)
+
+                VStack(spacing: 0) {
                     HStack(alignment: .top) {
                         Button { store.pause() } label: {
-                            hudIcon("pause.fill", size: 15)
+                            Image(systemName: "pause.fill")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 48, height: 48)
+                                .background(.black.opacity(0.32), in: Circle())
+                                .overlay(Circle().stroke(.white.opacity(0.32), lineWidth: 1))
                         }
                         .buttonStyle(.plain)
+
                         Spacer()
-                        VStack(spacing: 5) {
-                            Text(store.objective.uppercased())
-                                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                                .tracking(2.2)
-                                .foregroundStyle(Color.white.opacity(0.82))
-                            Rectangle().fill(Color.white.opacity(0.22)).frame(width: 126, height: 1)
+                        VStack(spacing: 6) {
+                            Text(store.objective)
+                                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                                .tracking(2.1)
+                                .foregroundStyle(.white.opacity(0.91))
+                            Rectangle().fill(.white.opacity(0.35)).frame(width: 210, height: 1)
                         }
+                        .padding(.top, 4)
                         Spacer()
-                        Text(store.formattedPlaytime)
-                            .font(.system(size: 11, weight: .medium, design: .monospaced))
-                            .foregroundStyle(Color.white.opacity(0.52))
-                            .frame(width: 42, alignment: .trailing)
+                        Text(store.formattedTime)
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.white.opacity(0.72))
+                            .frame(width: 60, alignment: .trailing)
                     }
-                    .padding(.horizontal, 22)
+                    .padding(.horizontal, 23)
                     .padding(.top, 18)
 
                     Spacer()
 
                     HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            statusMeter(title: "СОСТОЯНИЕ", value: store.health, tint: Color(red: 0.74, green: 0.38, blue: 0.34))
-                            statusMeter(title: "ЗАРЯД", value: store.battery, tint: Color(red: 0.42, green: 0.76, blue: 0.68))
-                        }
-                        .frame(width: 130)
-                        Spacer(minLength: 12)
-                        HStack(alignment: .bottom, spacing: 18) {
-                            joystick
-                            Spacer(minLength: 6)
-                            VStack(spacing: 10) {
-                                roundButton(icon: "figure.run", label: "БЕГ", action: store.engine.toggleSprint)
-                                    .frame(width: 54, height: 54)
-                                roundButton(icon: "flashlight.on.fill", label: "СВЕТ", action: store.engine.toggleFlashlight)
-                                    .frame(width: 60, height: 60)
-                                roundButton(icon: "hand.tap.fill", label: "ВЗЯТЬ", action: store.engine.interact)
-                                    .frame(width: 74, height: 74)
+                        VStack(alignment: .leading, spacing: 8) {
+                            statusMeter("СОСТОЯНИЕ", value: store.health, tint: Color(red: 0.82, green: 0.29, blue: 0.24))
+                            statusMeter("АККУМУЛЯТОР", value: store.battery, tint: Color(red: 0.36, green: 0.78, blue: 0.83))
+                            HStack(spacing: 8) {
+                                Image(systemName: "thermometer.snowflake")
+                                    .foregroundStyle(temperatureColor)
+                                Text(String(format: "%.1f°C", store.bodyTemperature))
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .monospacedDigit()
+                                    .foregroundStyle(temperatureColor)
+                                Text(temperatureState)
+                                    .font(.system(size: 8, weight: .semibold, design: .monospaced))
+                                    .tracking(1.1)
+                                    .foregroundStyle(.white.opacity(0.55))
                             }
+                            .padding(.top, 2)
+                        }
+                        .frame(width: 158)
+                        Spacer(minLength: 10)
+                        joystick
+                        Spacer(minLength: 8)
+                        VStack(spacing: 10) {
+                            actionButton(icon: "figure.run", label: "БЕГ", size: 54) { store.engine.toggleSprint() }
+                            actionButton(icon: store.battery > 0 ? "flashlight.on.fill" : "flashlight.off.fill",
+                                         label: "ФОНАРЬ", size: 60) { store.engine.toggleFlashlight() }
+                            actionButton(icon: "hand.tap.fill", label: "ДЕЙСТВИЕ", size: 72) { store.engine.interact() }
                         }
                     }
                     .padding(.horizontal, 22)
                     .padding(.bottom, 20)
                 }
 
+                if store.isInteracting {
+                    interactionPanel
+                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                }
+
                 if store.showMessage {
                     VStack {
-                        Spacer().frame(height: 76)
+                        Spacer().frame(height: 74)
                         Text(store.message)
-                            .font(.system(size: 12, weight: .medium, design: .rounded))
-                            .tracking(0.6)
-                            .foregroundStyle(.white.opacity(0.94))
-                            .padding(.horizontal, 18)
-                            .padding(.vertical, 11)
-                            .background(.black.opacity(0.58), in: Capsule())
-                            .overlay(Capsule().stroke(.white.opacity(0.12), lineWidth: 1))
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                            .background(.black.opacity(0.72), in: Capsule())
+                            .overlay(Capsule().stroke(.white.opacity(0.15), lineWidth: 1))
                         Spacer()
                     }
-                    .transition(.opacity)
                     .allowsHitTesting(false)
+                    .transition(.opacity)
                 }
+
+                coldOverlay(size: proxy.size)
             }
-            .animation(.easeInOut(duration: 0.18), value: store.showMessage)
+            .animation(.easeInOut(duration: 0.22), value: store.isInteracting)
+            .animation(.easeInOut(duration: 0.2), value: store.showMessage)
         }
         .ignoresSafeArea()
     }
 
     private var joystick: some View {
-        ZStack {
-            Circle().fill(.black.opacity(0.2)).frame(width: 132, height: 132)
-            Circle().stroke(.white.opacity(0.32), lineWidth: 1).frame(width: 112, height: 112)
-            Circle().stroke(.white.opacity(0.09), lineWidth: 1).frame(width: 72, height: 72)
-            Circle().fill(.white.opacity(0.18)).frame(width: 48, height: 48)
-                .overlay(Circle().stroke(.white.opacity(0.42), lineWidth: 1))
+        let size = 124 * store.joystickSize
+        return ZStack {
+            Circle().fill(.black.opacity(0.28)).frame(width: size, height: size)
+            Circle().stroke(.white.opacity(0.42), lineWidth: 1).frame(width: size * 0.86, height: size * 0.86)
+            Circle().stroke(.white.opacity(0.14), lineWidth: 1).frame(width: size * 0.55, height: size * 0.55)
+            Circle().fill(.white.opacity(0.22)).frame(width: size * 0.38, height: size * 0.38)
+                .overlay(Circle().stroke(.white.opacity(0.55), lineWidth: 1))
                 .offset(joystickOffset)
         }
-        .frame(width: 132, height: 132)
+        .frame(width: size, height: size)
         .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
-                    let vector = CGPoint(x: value.translation.width, y: value.translation.height)
-                    let length = hypot(vector.x, vector.y)
-                    let scale = length > joystickRadius ? joystickRadius / length : 1
-                    let clipped = CGPoint(x: vector.x * scale, y: vector.y * scale)
-                    joystickOffset = CGSize(width: clipped.x, height: clipped.y)
-                    store.engine.setMovement(CGPoint(x: clipped.x / joystickRadius,
-                                                     y: -clipped.y / joystickRadius))
+                    let vector = value.translation
+                    let radius = size * 0.36
+                    let length = hypot(vector.width, vector.height)
+                    let scale = length > radius ? radius / length : 1
+                    joystickOffset = CGSize(width: vector.width * scale, height: vector.height * scale)
+                    store.engine.setMovement(CGPoint(x: joystickOffset.width / radius, y: -joystickOffset.height / radius))
                 }
                 .onEnded { _ in
                     joystickOffset = .zero
@@ -125,46 +162,113 @@ struct GameHUD: View {
         )
     }
 
-    private func statusMeter(title: String, value: Double, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(title).tracking(1.3)
-                Spacer()
-                Text("\(Int(value))")
-                    .monospacedDigit()
-            }
-            .font(.system(size: 8, weight: .semibold, design: .monospaced))
-            .foregroundStyle(.white.opacity(0.62))
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.13))
-                    Capsule().fill(tint).frame(width: proxy.size.width * max(0, min(1, value / 100)))
-                }
-            }
-            .frame(height: 3)
-        }
-    }
-
-    private func roundButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
+    private func actionButton(icon: String, label: String, size: CGFloat, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: icon).font(.system(size: 19, weight: .light))
-                Text(label).font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(1.1)
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: size > 65 ? 23 : 21, weight: .medium))
+                Text(label)
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(1.0)
             }
-            .foregroundStyle(.white.opacity(0.9))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(.white.opacity(0.94))
+            .frame(width: size, height: size)
             .background(.black.opacity(0.28), in: Circle())
-            .overlay(Circle().stroke(.white.opacity(0.32), lineWidth: 1))
+            .overlay(Circle().stroke(.white.opacity(0.38), lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
 
-    private func hudIcon(_ name: String, size: CGFloat) -> some View {
-        Image(systemName: name)
-            .font(.system(size: size, weight: .medium))
-            .foregroundStyle(.white.opacity(0.86))
-            .frame(width: 42, height: 42)
-            .background(.black.opacity(0.24), in: Circle())
-            .overlay(Circle().stroke(.white.opacity(0.25), lineWidth: 1))
+    private func statusMeter(_ title: String, value: Double, tint: Color) -> some View {
+        VStack(spacing: 4) {
+            HStack {
+                Text(title)
+                    .tracking(1.5)
+                Spacer()
+                Text("\(Int(value))")
+                    .monospacedDigit()
+            }
+            .font(.system(size: 9, weight: .bold, design: .monospaced))
+            .foregroundStyle(.white.opacity(0.68))
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.16))
+                    Capsule().fill(tint).frame(width: max(0, geo.size.width * value / 100))
+                }
+            }
+            .frame(height: 4)
+        }
+    }
+
+    private var temperatureColor: Color {
+        if store.bodyTemperature < 33.5 { return Color(red: 0.45, green: 0.76, blue: 1) }
+        if store.bodyTemperature < 35.2 { return Color(red: 0.56, green: 0.84, blue: 0.93) }
+        return Color(red: 0.8, green: 0.91, blue: 0.94)
+    }
+
+    private var temperatureState: String {
+        switch store.bodyTemperature {
+        case ..<32.8: "КРИТИЧЕСКИ"
+        case ..<34.2: "ОПАСНО"
+        case ..<35.3: "ХОЛОДНО"
+        default: "НОРМА"
+        }
+    }
+
+    private var interactionPanel: some View {
+        VStack(spacing: 12) {
+            Text("ВЗАИМОДЕЙСТВИЕ")
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .tracking(2.5)
+                .foregroundStyle(.white.opacity(0.5))
+            Text(store.interactionTitle)
+                .font(.system(size: 13, weight: .bold, design: .monospaced))
+                .tracking(1.5)
+                .foregroundStyle(.white)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.12))
+                    Capsule().fill(Color(red: 0.44, green: 0.84, blue: 0.9))
+                        .frame(width: geo.size.width * store.interactionProgress)
+                }
+            }
+            .frame(height: 4)
+            Text("КАМЕРУ МОЖНО ПОВОРАЧИВАТЬ ВО ВРЕМЯ РАБОТЫ")
+                .font(.system(size: 8, weight: .medium, design: .monospaced))
+                .tracking(0.8)
+                .foregroundStyle(.white.opacity(0.45))
+            Button("ПРЕРВАТЬ") { store.cancelInteraction() }
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .tracking(1.4)
+                .foregroundStyle(Color(red: 0.58, green: 0.86, blue: 0.9))
+                .padding(.top, 2)
+        }
+        .padding(20)
+        .frame(width: min(340, UIScreen.main.bounds.width * 0.48))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 13))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.18), lineWidth: 1))
+        .position(x: UIScreen.main.bounds.width * 0.515, y: UIScreen.main.bounds.height * 0.52)
+    }
+
+    private func coldOverlay(size: CGSize) -> some View {
+        ZStack {
+            RadialGradient(colors: [.clear, .black.opacity(store.coldBlur > 1 ? 0.35 : 0)],
+                           center: .center, startRadius: size.width * 0.25, endRadius: size.width * 0.72)
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.black.opacity(store.eyelidProgress), .black.opacity(store.eyelidProgress * 0.4), .clear],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: size.height * 0.53 * store.eyelidProgress)
+                Spacer(minLength: 0)
+                LinearGradient(colors: [.clear, .black.opacity(store.eyelidProgress * 0.4), .black.opacity(store.eyelidProgress)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: size.height * 0.53 * store.eyelidProgress)
+            }
+            if store.eyelidProgress > 0.78 {
+                Text("…")
+                    .font(.system(size: 32, weight: .ultraLight))
+                    .foregroundStyle(.white.opacity((1 - store.eyelidProgress) * 0.25))
+            }
+        }
+        .allowsHitTesting(false)
+        .ignoresSafeArea()
     }
 }

@@ -1,42 +1,49 @@
-# YŌHAKU
+# YŌHAKU — The White Silence
 
-A native iOS first-person horror game built around procedural geometry and runtime-generated sound. The project intentionally contains no imported 3D models, image textures, animation packs, music files, or sound-effect files: the environment, props, creature, materials, lighting, and audio are assembled or synthesized by Swift code.
+A native iOS first-person survival-horror prototype set at a remote polar research facility. The current playable slice focuses on the exterior approach, the glass airlock, the reception hall, the generator room and operations room.
 
-## Project status
+## Current gameplay slice
 
-This is the first playable foundation: a four-act, 32-room campaign structure, touch movement and look controls, sprint, flashlight and battery management, health, interactable pickups and journal entries, a pursuing procedural creature, signal-sequence puzzles, three difficulty settings, and local save data.
+- First-person touch look with adjustable sensitivity and a separate movement joystick.
+- Temperature survival: exposure to sub-zero weather gradually lowers core temperature; sprinting accelerates heat loss; an activated heater creates a local recovery zone.
+- Cold impairment: movement speed drops as body temperature falls; the camera develops a cold tremor and the image becomes increasingly blurred.
+- Hypothermia collapse: the player falls, the view loses focus, eyelids close, and the creature is revealed above the player before the scene fades.
+- Two physical fuse pickups, a generator start sequence, a radio contact sequence and a heater interaction.
+- During equipment interactions the camera remains movable through a 220-degree arc. On release it eases back to a small directional offset rather than snapping to center.
+- The Listener has a distant peek/scare routine and a pursuit state after the generator is restored.
+- Local save data, pause, settings exit, sensitivity, joystick size, vertical-look inversion and sound controls.
 
-The campaign is designed around a roughly three-hour first playthrough, but the actual duration and balance still need on-device playtesting. The source has been syntax-checked; it has not yet been compiled or profiled with Xcode on a physical iPhone.
+## Build
 
-## Requirements
+The GitHub Actions workflow starts a separate build for every push to main. It has no concurrency group, so a newer commit neither cancels nor serializes an already-started build.
 
-- macOS with Xcode 15 or newer
-- iOS 17 or newer
-- XcodeGen
+1. Open Actions and select Build iOS.
+2. Select the run associated with the desired commit.
+3. Download YOHaku-unsigned-IPA.
 
-## Build through GitHub Actions
+The workflow prepares the supplied icon, fetches small PBR texture maps, generates the Xcode project with XcodeGen, builds for a generic iOS device and packages an unsigned IPA. Installation on a physical iPhone still requires signing with an Apple Developer certificate and provisioning profile.
 
-The repository includes `.github/workflows/build.yml`. It is deliberately **manual-only**: commits do not start builds automatically.
+## Visual assets and credits
 
-1. Open the repository's **Actions** tab.
-2. Select **Build iOS**.
-3. Press **Run workflow** and confirm the `main` branch.
-4. When the run finishes, open it and download the `YOHaku-unsigned-IPA` artifact.
+The supplied station artwork is used as the app icon and menu key art. The build downloads 1K diffuse, normal and roughness maps for concrete, painted steel, snow and weathered rust from Poly Haven. Poly Haven materials are CC0. The project includes this credit in the source tree and settings.
 
-The workflow generates the Xcode project with XcodeGen, builds for a generic iOS device, and packages the app as an unsigned IPA. This verifies compilation on a GitHub-hosted macOS runner without requiring a Mac locally.
+Poly Haven asset library: https://polyhaven.com
+API documentation: https://polyhaven.com/our-api
 
-**Signing note:** the produced IPA is unsigned. It is a build artifact, not a directly installable App Store/TestFlight package. Installing it on a physical iPhone requires signing with an Apple Developer certificate and a matching provisioning profile. Those credentials are not stored in this repository.
+Station geometry, equipment assembly, creature assembly, lighting setup and game code are original project content.
 
-## Structure
+## Project layout
 
-- `Sources/App` — SwiftUI application entry point
-- `Sources/Core` — progression, save data, journal archive, puzzle sequences
-- `Sources/Engine` — SceneKit world generation, first-person controller, creature behaviour, synthesized audio
-- `Sources/UI` — menu, HUD, touch controls, pause, journal, settings and puzzle interfaces
-- `project.yml` — XcodeGen project definition
+- Sources/App — app entry point
+- Sources/Core — progression, persistence and settings
+- Sources/Engine — SceneKit renderer, survival simulation, creature logic and station scene
+- Sources/UI — menu, settings, HUD, touch controls and pause overlays
+- Scripts/prepare_assets.py — icon and texture preparation
+- project.yml — XcodeGen definition
 
-## Notes
+## Platform
 
-- Save data is stored locally in `UserDefaults`; no account or server is required.
-- All scene content is generated at runtime. There are no external asset dependencies.
-- No GitHub Actions workflow is included. In particular, this repository intentionally does not contain `build.yml`.
+- iOS 17+
+- Swift 5
+- SwiftUI, SceneKit and AVFoundation
+- Landscape iPhone gameplay

@@ -9,22 +9,22 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: yohaku-ios-build
-  cancel-in-progress: false
-
 jobs:
   build:
-    name: Build unsigned iOS IPA
+    name: Build YOHaku for iOS
     runs-on: macos-26
-    timeout-minutes: 45
-
+    timeout-minutes: 75
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Show Xcode version
-        run: xcodebuild -version
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          python3 --version
+
+      - name: Prepare supplied icon and CC0 materials
+        run: python3 Scripts/prepare_assets.py
 
       - name: Install XcodeGen
         run: |
@@ -34,7 +34,7 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build for iOS device
+      - name: Build for physical iOS devices
         run: |
           xcodebuild \
             -project YOHaku.xcodeproj \

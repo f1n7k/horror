@@ -1,32 +1,29 @@
 import SwiftUI
 import SceneKit
-import UIKit
 
 struct SceneHostView: UIViewRepresentable {
-    @ObservedObject var store: GameStore
+    let engine: GameEngine
 
     func makeUIView(context: Context) -> SCNView {
-        let view = SCNView(frame: .zero)
-        view.scene = store.engine.scene
-        view.pointOfView = store.engine.pointOfView
-        view.delegate = store.engine
-        view.backgroundColor = UIColor.black
+        let view = SCNView()
+        view.scene = engine.scene
+        view.pointOfView = engine.pointOfView
+        view.delegate = engine
         view.isPlaying = true
-        view.rendersContinuously = true
-        view.preferredFramesPerSecond = 60
-        view.antialiasingMode = .multisampling2X
-        view.autoenablesDefaultLighting = false
         view.allowsCameraControl = false
+        view.backgroundColor = UIColor(red: 0.008, green: 0.015, blue: 0.022, alpha: 1)
+        view.antialiasingMode = .multisampling4X
+        view.preferredFramesPerSecond = 60
+        view.rendersContinuously = true
         view.isJitteringEnabled = true
-        view.contentMode = .scaleAspectFill
+        view.contentMode = .scaleToFill
         return view
     }
 
     func updateUIView(_ uiView: SCNView, context: Context) {
-        if uiView.scene !== store.engine.scene {
-            uiView.scene = store.engine.scene
-            uiView.pointOfView = store.engine.pointOfView
+        if uiView.scene !== engine.scene {
+            uiView.scene = engine.scene
+            uiView.pointOfView = engine.pointOfView
         }
-        uiView.isPlaying = true
     }
 }

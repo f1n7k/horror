@@ -2,82 +2,81 @@ import Foundation
 import SwiftUI
 import Combine
 
-enum AppScreen: Equatable {
-    case menu, playing, paused, journal, puzzle, settings, gameOver, ending
+enum GameScreen: Equatable {
+    case menu, playing, paused, settings, gameOver, ending
 }
 
 enum Difficulty: String, CaseIterable, Identifiable, Codable {
-    case story, normal, hard
+    case story, normal, nightmare
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .story: return "История"
-        case .normal: return "Обычная"
-        case .hard: return "Тревожная"
+        case .story: return "ИСТОРИЯ"
+        case .normal: return "ОБЫЧНАЯ"
+        case .nightmare: return "КОШМАР"
         }
     }
     var subtitle: String {
         switch self {
-        case .story: return "Меньше угроз, больше пространства для исследования"
-        case .normal: return "Баланс исследования и выживания"
-        case .hard: return "Опасность быстрее замечает тебя и не отступает"
+        case .story: return "Больше времени на исследование"
+        case .normal: return "Баланс холода и угрозы"
+        case .nightmare: return "Мороз сильнее, существо агрессивнее"
         }
     }
+    var coldMultiplier: Double {
+        switch self { case .story: return 0.72; case .normal: return 1.0; case .nightmare: return 1.28 }
+    }
     var enemySpeed: Float {
-        switch self { case .story: return 1.05; case .normal: return 1.42; case .hard: return 1.9 }
+        switch self { case .story: return 0.78; case .normal: return 1.0; case .nightmare: return 1.3 }
     }
-    var damage: Double {
-        switch self { case .story: return 7; case .normal: return 12; case .hard: return 18 }
-    }
-    var batteryDrain: Double {
-        switch self { case .story: return 0.6; case .normal: return 0.85; case .hard: return 1.15 }
-    }
-}
-
-private struct SaveData: Codable {
-    var difficulty: Difficulty
-    var room: Int
-    var health: Double
-    var battery: Double
-    var foundFragments: [Int]
-    var readEntries: [Int]
-    var unlockedActs: [Int]
-    var elapsedSeconds: Double
 }
 
 final class GameStore: ObservableObject {
-    @Published var screen: AppScreen = .menu
+    @Published var screen: GameScreen = .menu
     @Published var difficulty: Difficulty = .normal
-    @Published var currentRoom: Int = 0
-    @Published var health: Double = 100
-    @Published var battery: Double = 100
-    @Published var foundFragments: Set<Int> = []
-    @Published var readEntries: Set<Int> = []
-    @Published var unlockedActs: Set<Int> = []
-    @Published var message: String = ""
-    @Published var objective: String = "Осмотритесь"
-    @Published var showMessage: Bool = false
-    @Published var playtime: Double = 0
-    @Published var hasSave: Bool = false
-    @Published var journalSelection: Int? = nil
-    @Published var activePuzzleAct: Int? = nil
-    private var journalReturnScreen: AppScreen = .playing
+    @Published var objective = "ДОБЕРИТЕСЬ ДО СТАНЦИИ"
+    @Published var message = ""
+    @Published var showMessage = false
+    @Published var bodyTemperature = 36.8
+    @Published var battery = 100.0
+    @Published var health = 100.0
+    @Published var fuses = 0
+    @Published var generatorOnline = false
+    @Published var heaterOn = false
+    @Published var radioContacted = false
+    @Published var isInteracting = false
+    @Published var interactionTitle = ""
+    @Published var interactionProgress = 0.0
+    @Published var coldBlur = 0.0
+    @Published var eyelidProgress = 0.0
+    @Published var elapsedTime = 0.0
+    @Published var hasSave = false
+    @Published var sensitivity = 1.15
+    @Published var joystickSize = 1.0
+    @Published var invertLook = false
+    @Published var soundEnabled = true
+    @Published var settingsReturn: GameScreen = .menu
 
     let engine: GameEngine
     private var messageTask: Task<Void, Never>?
-    private let saveKey = "yohaku.save.v1"
+    private let saveKey = "yohaku.station.save.v2"
 
     init() {
+        sensitivity = UserDefaults.standard.object(forKey: "yohaku.look.sensitivity") as? Double ?? 1.15
+        joystickSize = UserDefaults.standard.object(forKey: "yohaku.joystick.size") as? Double ?? 1.0
+        invertLook = UserDefaults.standard.bool(forKey: "yohaku.look.invert")
+        soundEnabled = UserDefaults.standard.object(forKey: "yohaku.sound.enabled") as? Bool ?? true
         if let data = UserDefaults.standard.data(forKey: saveKey),
-           let save = try? JSONDecoder().decode(SaveData.self, from: data) {
-            difficulty = save.difficulty
-            currentRoom = save.room
-            health = save.health
-            battery = save.battery
-            foundFragments = Set(save.foundFragments)
-            readEntries = Set(save.readEntries)
-            unlockedActs = Set(save.unlockedActs)
-            playtime = save.elapsedSeconds
+           let saved = try? JSONDecoder().decode(Save.self, from: data) {
+            difficulty = saved.difficulty
+            bodyTemperature = saved.temperature
+            battery = saved.battery
+            health = saved.health
+            fuses = saved.fuses
+            generatorOnline = saved.generatorOnline
+            radioContacted = saved.radioContacted
+            heaterOn = saved.heaterOn
+            elapsedTime = saved.elapsedTime
             hasSave = true
         }
         engine = GameEngine(store: nil)
@@ -85,150 +84,153 @@ final class GameStore: ObservableObject {
         refreshObjective()
     }
 
-    var currentAct: Int { min(3, max(0, currentRoom / 8)) }
-    var fragmentsInCurrentAct: Int {
-        let lower = currentAct * 8
-        return foundFragments.filter { $0 >= lower && $0 < lower + 8 }.count
-    }
-    var totalJournalEntries: Int { NarrativeArchive.entries.count }
-    var formattedPlaytime: String {
-        let minutes = Int(playtime / 60)
-        return String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    var formattedTime: String {
+        let seconds = Int(elapsedTime)
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 
-    func startNewGame(_ selectedDifficulty: Difficulty) {
-        difficulty = selectedDifficulty
-        currentRoom = 0
-        health = 100
+    var coldSeverity: Double {
+        min(1, max(0, (36.8 - bodyTemperature) / 5.2))
+    }
+
+    func startNewGame(_ selected: Difficulty) {
+        difficulty = selected
+        bodyTemperature = 36.8
         battery = 100
-        foundFragments = []
-        readEntries = []
-        unlockedActs = []
-        playtime = 0
-        message = ""
+        health = 100
+        fuses = 0
+        generatorOnline = false
+        heaterOn = false
+        radioContacted = false
+        elapsedTime = 0
+        coldBlur = 0
+        eyelidProgress = 0
+        isInteracting = false
         engine.rebuildWorld()
-        AudioDirector.shared.start()
         screen = .playing
+        AudioDirector.shared.start()
         refreshObjective()
         save()
-        announce("Путь начинается.")
+        announce("Ветер почти заглушает радиопередачу. Найдите вход.")
     }
 
     func continueGame() {
-        if currentRoom >= 32 { screen = .ending; return }
         engine.rebuildWorld()
-        AudioDirector.shared.start()
         screen = .playing
+        AudioDirector.shared.start()
         refreshObjective()
     }
 
     func pause() {
         guard screen == .playing else { return }
         screen = .paused
+        isInteracting = false
         AudioDirector.shared.stop()
         save()
     }
 
-    func resume() { screen = .playing; AudioDirector.shared.start() }
+    func resume() {
+        screen = .playing
+        AudioDirector.shared.start()
+    }
+
+    func showSettings(from origin: GameScreen) {
+        settingsReturn = origin
+        screen = .settings
+    }
+
+    func closeSettings() {
+        screen = settingsReturn
+    }
 
     func returnToMenu() {
         save()
+        isInteracting = false
         AudioDirector.shared.stop()
         screen = .menu
     }
 
     func refreshObjective() {
-        if currentRoom >= 32 {
-            objective = "Больше нечего искать."
-        } else if unlockedActs.contains(currentAct) {
-            objective = "Продолжайте путь."
+        if radioContacted {
+            objective = "ДОЖДИТЕСЬ ЭВАКУАЦИИ"
+        } else if generatorOnline {
+            objective = "ВЫЙДИТЕ НА СВЯЗЬ С ДИСПЕТЧЕРОМ"
+        } else if fuses >= 2 {
+            objective = "ЗАПУСТИТЕ РЕЗЕРВНЫЙ ГЕНЕРАТОР"
         } else {
-            objective = "Найдите следы: \(fragmentsInCurrentAct)/3"
+            objective = "НАЙДИТЕ ПРЕДОХРАНИТЕЛИ: \(fuses)/2"
         }
     }
 
-    func collectFragment(_ id: Int) {
-        guard !foundFragments.contains(id) else { return }
-        foundFragments.insert(id)
+    func collectFuse() {
+        guard fuses < 2 else { return }
+        fuses += 1
         refreshObjective()
-        announce("Найден фрагмент. \(fragmentsInCurrentAct)/3")
+        announce("Предохранитель найден. \(fuses)/2")
         AudioDirector.shared.playPickup()
         save()
     }
 
-    func readEntry(_ id: Int) {
-        guard NarrativeArchive.entries.indices.contains(id) else { return }
-        readEntries.insert(id)
-        journalSelection = id
-        journalReturnScreen = screen
-        screen = .journal
-        save()
+    func beginInteraction(_ title: String) {
+        isInteracting = true
+        interactionTitle = title
+        interactionProgress = 0
     }
 
-    func openJournal() {
-        journalReturnScreen = screen
-        journalSelection = nil
-        screen = .journal
+    func updateInteraction(_ progress: Double) {
+        interactionProgress = min(1, max(0, progress))
     }
 
-    func closeJournal() {
-        journalSelection = nil
-        screen = journalReturnScreen
-    }
-
-    func beginGatePuzzle(_ act: Int) {
-        guard act == currentAct else { return }
-        guard fragmentsInCurrentAct >= 3 else {
-            announce("Не хватает найденных следов.")
-            AudioDirector.shared.playFailure()
-            return
+    func finishInteraction(kind: InteractableKind) {
+        isInteracting = false
+        interactionProgress = 1
+        switch kind {
+        case .generator:
+            generatorOnline = true
+            battery = min(100, battery + 8)
+            announce("Генератор запущен. Внутренние системы оживают.")
+            AudioDirector.shared.playPowerOn()
+        case .radio:
+            radioContacted = true
+            announce("Сигнал принят. Ответа пока нет.")
+            AudioDirector.shared.playRadioBurst()
+        case .heater:
+            heaterOn = true
+            announce("Нагреватель работает. Оставайтесь рядом, чтобы согреться.")
+            AudioDirector.shared.playPowerOn()
+        case .fuse:
+            break
         }
-        activePuzzleAct = act
-        screen = .puzzle
-    }
-
-    func completeGatePuzzle() {
-        guard let act = activePuzzleAct, unlockAct(act) else { return }
-        activePuzzleAct = nil
-        engine.openGate(act)
-    }
-
-    private func unlockAct(_ act: Int) -> Bool {
-        guard act == currentAct, fragmentsInCurrentAct >= 3 else { return false }
-        unlockedActs.insert(act)
-        if act == 3 {
-            currentRoom = 32
-            screen = .ending
-            announce("Запись завершена.")
-        } else {
-            currentRoom = (act + 1) * 8
-            screen = .playing
-            announce("Проход открыт.")
-            refreshObjective()
-        }
-        save()
-        AudioDirector.shared.playUnlock()
-        return true
-    }
-
-    func updateRoom(_ room: Int) {
-        let clamped = min(31, max(0, room))
-        guard clamped > currentRoom else { return }
-        currentRoom = clamped
         refreshObjective()
         save()
     }
 
-    func restoreBattery(_ amount: Double) {
-        battery = min(100, battery + amount)
-        announce("Заряд фонаря восстановлен.")
-        save()
+    func cancelInteraction() {
+        isInteracting = false
+        interactionProgress = 0
+        engine.cancelInteraction()
     }
 
-    func restoreHealth(_ amount: Double) {
-        health = min(100, health + amount)
-        announce("Самочувствие улучшилось.")
-        save()
+    func updateSurvival(temperature: Double, battery: Double, health: Double,
+                        blur: Double, eyelids: Double, elapsed: Double) {
+        bodyTemperature = temperature
+        self.battery = battery
+        self.health = health
+        coldBlur = blur
+        eyelidProgress = eyelids
+        elapsedTime += elapsed
+        if Int(elapsedTime) % 8 == 0 { save() }
+    }
+
+    func announce(_ text: String) {
+        messageTask?.cancel()
+        message = text
+        showMessage = true
+        messageTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_700_000_000)
+            guard !Task.isCancelled else { return }
+            self?.showMessage = false
+        }
     }
 
     func applyDamage(_ amount: Double) {
@@ -240,40 +242,39 @@ final class GameStore: ObservableObject {
         }
     }
 
-    func drainBattery(_ amount: Double) {
-        battery = max(0, battery - amount)
+    func coldCollapseFinished() {
+        screen = .gameOver
+        save()
     }
 
-    func addPlaytime(_ seconds: Double) {
-        guard screen == .playing else { return }
-        playtime += seconds
-    }
-
-    func announce(_ text: String) {
-        messageTask?.cancel()
-        message = text
-        showMessage = true
-        messageTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            guard !Task.isCancelled else { return }
-            self?.showMessage = false
-        }
+    func completeEnding() {
+        screen = .ending
+        save()
     }
 
     func save() {
-        let data = SaveData(
-            difficulty: difficulty,
-            room: currentRoom,
-            health: health,
-            battery: battery,
-            foundFragments: foundFragments.sorted(),
-            readEntries: readEntries.sorted(),
-            unlockedActs: unlockedActs.sorted(),
-            elapsedSeconds: playtime
-        )
-        if let encoded = try? JSONEncoder().encode(data) {
-            UserDefaults.standard.set(encoded, forKey: saveKey)
+        let state = Save(difficulty: difficulty, temperature: bodyTemperature, battery: battery,
+                         health: health, fuses: fuses, generatorOnline: generatorOnline,
+                         radioContacted: radioContacted, heaterOn: heaterOn, elapsedTime: elapsedTime)
+        if let data = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(data, forKey: saveKey)
             hasSave = true
         }
+        UserDefaults.standard.set(sensitivity, forKey: "yohaku.look.sensitivity")
+        UserDefaults.standard.set(joystickSize, forKey: "yohaku.joystick.size")
+        UserDefaults.standard.set(invertLook, forKey: "yohaku.look.invert")
+        UserDefaults.standard.set(soundEnabled, forKey: "yohaku.sound.enabled")
+    }
+
+    private struct Save: Codable {
+        var difficulty: Difficulty
+        var temperature: Double
+        var battery: Double
+        var health: Double
+        var fuses: Int
+        var generatorOnline: Bool
+        var radioContacted: Bool
+        var heaterOn: Bool
+        var elapsedTime: Double
     }
 }
