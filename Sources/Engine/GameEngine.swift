@@ -24,7 +24,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
     private var creatureStun: TimeInterval = 0
     private var creatureAttackCooldown: TimeInterval = 0
     private var flashlightStunCooldown: TimeInterval = 0
-    private var totalTime: TimeInterval = 0
+    private var playtimeTick: TimeInterval = 0
     private var roomLights: [SCNNode] = []
 
     init(store: GameStore?) {
@@ -120,7 +120,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         creatureStun = 0
         flashlightStunCooldown = 0
         lastFrameTime = 0
-        totalTime = 0
+        playtimeTick = 0
         flashlightEnabled = (store?.battery ?? 100) > 0
         flashlightNode.light?.intensity = flashlightEnabled ? 1050 : 0
         sprinting = false
@@ -206,8 +206,12 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let delta = min(0.05, max(0, time - (lastFrameTime == 0 ? time : lastFrameTime)))
         lastFrameTime = time
         guard delta > 0 else { return }
-        totalTime += delta
-        store.addPlaytime(delta)
+        playtimeTick += delta
+        if playtimeTick >= 1 {
+            let elapsed = playtimeTick
+            playtimeTick = 0
+            DispatchQueue.main.async { [weak store] in store?.addPlaytime(elapsed) }
+        }
         updateMovement(delta: delta)
         updateRoomProgress()
         updateFlashlight(delta: delta)
