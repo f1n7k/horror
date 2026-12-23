@@ -24,6 +24,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_EMIT_LOC_STRINGS: YES
     info:
+      path: Info.plist
       properties:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationLandscapeLeft
