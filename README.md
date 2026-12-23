@@ -25,7 +25,7 @@ The workflow prepares the supplied icon, fetches small PBR texture maps, generat
 
 ## Visual assets and credits
 
-The supplied station artwork is used as the app icon and menu key art. The build downloads 1K diffuse, normal and roughness maps for concrete, painted steel, snow and weathered rust from Poly Haven. Poly Haven materials are CC0. The project includes this credit in the source tree and settings.
+The supplied station artwork is used as the app icon and menu key art. The build downloads 1K diffuse, normal, roughness, metalness and ambient-occlusion maps where available for concrete, painted steel, snow and weathered rust from Poly Haven. Poly Haven materials are CC0. The project includes this credit in the source tree and settings.
 
 Poly Haven asset library: https://polyhaven.com
 API documentation: https://polyhaven.com/our-api
