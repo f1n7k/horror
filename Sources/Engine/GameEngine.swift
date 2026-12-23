@@ -161,7 +161,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         snow.isAffectedByGravity = true
         snow.acceleration = SCNVector3(1.7, -1.6, 0.15)
         snow.emitterShape = SCNBox(width: 66, height: 0.15, length: 68, chamferRadius: 0)
-        snow.blendMode = .alpha
+        snow.particleBlendMode = .alpha
         let emitter = SCNNode()
         emitter.name = "snowfall"
         emitter.position = SCNVector3(0, 15, 5)
