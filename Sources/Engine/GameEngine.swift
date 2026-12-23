@@ -131,7 +131,7 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         currentHealth = store?.health ?? 100
         camera.position = SCNVector3(0, 1.66, 18)
         yaw = 0; pitch = 0
-        camera.eulerAngles = SCNVector3.zero
+        camera.eulerAngles = SCNVector3(0, 0, 0)
         movement = .zero
         flashlightOn = true
         flashlight.light?.intensity = 1700
