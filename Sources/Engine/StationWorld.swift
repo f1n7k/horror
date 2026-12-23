@@ -105,9 +105,13 @@ enum StationWorld {
         addBox(root, "lobby_ceiling", SCNVector3(0, 5.55, -17.5), SCNVector3(21, 0.28, 23), dark)
         addBox(root, "west_lobby_wall", SCNVector3(-10.4, 2.8, -17.5), SCNVector3(0.45, 5.5, 23), concrete)
         addBox(root, "east_lobby_wall", SCNVector3(10.4, 2.8, -17.5), SCNVector3(0.45, 5.5, 23), concrete)
-        addBox(root, "lobby_back_wall_left", SCNVector3(-7.3, 2.8, -29.0), SCNVector3(6.2, 5.5, 0.45), concrete)
-        addBox(root, "lobby_back_wall_right", SCNVector3(7.3, 2.8, -29.0), SCNVector3(6.2, 5.5, 0.45), concrete)
-        addBox(root, "lobby_back_lintel", SCNVector3(0, 5.0, -29), SCNVector3(8.5, 1.2, 0.45), concrete)
+        // Three full-height door openings connect the lobby to the generator room,
+        // central corridor and operations room. Their collision volumes mirror these exact spans.
+        addBox(root, "lobby_back_west_pier", SCNVector3(-10.0, 2.8, -29.0), SCNVector3(0.8, 5.5, 0.45), concrete)
+        addBox(root, "lobby_back_west_center", SCNVector3(-5.0, 2.8, -29.0), SCNVector3(2.8, 5.5, 0.45), concrete)
+        addBox(root, "lobby_back_east_center", SCNVector3(5.0, 2.8, -29.0), SCNVector3(2.8, 5.5, 0.45), concrete)
+        addBox(root, "lobby_back_east_pier", SCNVector3(10.0, 2.8, -29.0), SCNVector3(0.8, 5.5, 0.45), concrete)
+        addBox(root, "lobby_back_lintel", SCNVector3(0, 5.0, -29), SCNVector3(20.8, 1.2, 0.45), concrete)
 
         // Corridor is a connecting space, not the whole game. Side rooms have distinct floor plans.
         addBox(root, "corridor_floor", SCNVector3(0, 0.02, -42), SCNVector3(8.2, 0.28, 27), steel)
@@ -177,8 +181,10 @@ enum StationWorld {
             CollisionBlock(x: 10.2, z: -5.8, halfWidth: 7.8, halfDepth: 0.6),
             CollisionBlock(x: -10.4, z: -17.5, halfWidth: 0.42, halfDepth: 11.2),
             CollisionBlock(x: 10.4, z: -17.5, halfWidth: 0.42, halfDepth: 11.2),
-            CollisionBlock(x: -7.3, z: -29.0, halfWidth: 3.1, halfDepth: 0.28),
-            CollisionBlock(x: 7.3, z: -29.0, halfWidth: 3.1, halfDepth: 0.28),
+            CollisionBlock(x: -10.0, z: -29.0, halfWidth: 0.4, halfDepth: 0.28),
+            CollisionBlock(x: -5.0, z: -29.0, halfWidth: 1.4, halfDepth: 0.28),
+            CollisionBlock(x: 5.0, z: -29.0, halfWidth: 1.4, halfDepth: 0.28),
+            CollisionBlock(x: 10.0, z: -29.0, halfWidth: 0.4, halfDepth: 0.28),
             CollisionBlock(x: -4.15, z: -42, halfWidth: 0.35, halfDepth: 13.5),
             CollisionBlock(x: 4.15, z: -42, halfWidth: 0.35, halfDepth: 13.5),
             CollisionBlock(x: -16.1, z: -39.8, halfWidth: 0.35, halfDepth: 9),
