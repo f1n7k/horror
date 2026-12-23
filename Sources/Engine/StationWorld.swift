@@ -88,10 +88,13 @@ enum StationWorld {
             }
         }
         for i in 0..<16 {
-            let side: Float = i % 2 == 0 ? -1 : 1
-            let x = side * Float(12 + (i % 4) * 3)
-            let z: Float = 11 + Float(i / 2) * 2.7
-            let rock = addSphere(root, "ice_rock_\(i)", SCNVector3(x, 0.2, z), CGFloat(0.8 + Double(i % 3) * 0.55), snow)
+            let side: Float = i % 2 == 0 ? -1.0 : 1.0
+            let rockStep = Float((i % 4) * 3)
+            let x: Float = side * (12.0 + rockStep)
+            let row: Float = Float(i / 2)
+            let z: Float = 11.0 + row * 2.7
+            let radius: CGFloat = 0.8 + CGFloat(i % 3) * 0.55
+            let rock = addSphere(root, "ice_rock_\(i)", SCNVector3(x, 0.2, z), radius, snow)
             rock.scale = SCNVector3(1.6, 0.7 + Float(i % 2) * 0.25, 1.15)
             rock.eulerAngles.y = Float(i) * 0.47
         }
