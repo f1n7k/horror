@@ -90,7 +90,7 @@ enum StationWorld {
         for i in 0..<16 {
             let side: Float = i % 2 == 0 ? -1 : 1
             let x = side * Float(12 + (i % 4) * 3)
-            let z = Float(11 + (i / 2) * 2.7)
+            let z: Float = 11 + Float(i / 2) * 2.7
             let rock = addSphere(root, "ice_rock_\(i)", SCNVector3(x, 0.2, z), CGFloat(0.8 + Double(i % 3) * 0.55), snow)
             rock.scale = SCNVector3(1.6, 0.7 + Float(i % 2) * 0.25, 1.15)
             rock.eulerAngles.y = Float(i) * 0.47
