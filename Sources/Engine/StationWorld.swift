@@ -89,8 +89,9 @@ enum StationWorld {
         }
         for i in 0..<16 {
             let side: Float = i % 2 == 0 ? -1.0 : 1.0
-            let rockStep = Float((i % 4) * 3)
-            let x: Float = side * (12.0 + rockStep)
+            let rockStep: Float = Float((i % 4) * 3)
+            let offsetFromCenter: Float = Float(12) + rockStep
+            let x: Float = side * offsetFromCenter
             let row: Float = Float(i / 2)
             let z: Float = 11.0 + row * 2.7
             let radius: CGFloat = 0.8 + CGFloat(i % 3) * 0.55
