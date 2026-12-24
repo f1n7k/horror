@@ -10,6 +10,7 @@ using Yohaku;
 public static class YohakuBootstrap
 {
     private const string ScenePath = "Assets/Scenes/YOHaku_Prototype.unity";
+    private const string MaterialsPath = "Assets/YOHaku/Materials";
 
     [MenuItem("YOHaku/Generate Prototype Scene")]
     public static void CreateScene()
@@ -34,7 +35,8 @@ public static class YohakuBootstrap
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
-        PlayerSettings.targetFrameRate = 60;
+        QualitySettings.vSyncCount = 0;
+        QualitySettings.antiAliasing = 2;
         AssetDatabase.SaveAssets();
         Debug.Log("YŌHAKU prototype scene generated: " + ScenePath);
     }
@@ -58,6 +60,7 @@ public static class YohakuBootstrap
 
     private static void ConfigureRendering()
     {
+        Directory.CreateDirectory("Assets/YOHaku");
         var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
         AssetDatabase.CreateAsset(renderer, "Assets/YOHaku/YOHaku_Renderer.asset");
         var pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
@@ -74,12 +77,14 @@ public static class YohakuBootstrap
         AssetDatabase.CreateAsset(pipeline, "Assets/YOHaku/YOHaku_URP.asset");
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
-        QualitySettings.vSyncCount = 0;
-        QualitySettings.antiAliasing = 2;
     }
 
     private static Material MakeMaterial(string name, Color color, float metallic = 0f, float smoothness = 0.25f, bool emission = false)
     {
+        Directory.CreateDirectory(MaterialsPath);
+        string path = MaterialsPath + "/" + name + ".mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (existing != null) return existing;
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
         var material = new Material(shader) { name = name };
         material.SetColor("_BaseColor", color);
@@ -90,14 +95,14 @@ public static class YohakuBootstrap
             material.EnableKeyword("_EMISSION");
             material.SetColor("_EmissionColor", color * 2.2f);
         }
+        AssetDatabase.CreateAsset(material, path);
         return material;
     }
 
-    private static GameObject Cube(string name, Vector3 position, Vector3 scale, Material material, Transform parent = null)
+    private static GameObject Cube(string name, Vector3 position, Vector3 scale, Material material)
     {
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.name = name;
-        go.transform.SetParent(parent, false);
         go.transform.position = position;
         go.transform.localScale = scale;
         if (material != null) go.GetComponent<Renderer>().sharedMaterial = material;
@@ -114,8 +119,6 @@ public static class YohakuBootstrap
 
         Cube("Exterior_Snowfield_Blockout", new Vector3(0, -0.45f, -9f), new Vector3(64, 0.8f, 70), snow);
         Cube("Station_Foundation_Blockout", new Vector3(0, -0.22f, 8f), new Vector3(19f, 0.35f, 19f), concrete);
-
-        // A readable first-pass interior blockout with a deliberately open airlock entrance.
         Cube("Station_Wall_Left", new Vector3(-9.4f, 2.5f, 8f), new Vector3(0.45f, 5f, 19f), blue);
         Cube("Station_Wall_Right", new Vector3(9.4f, 2.5f, 8f), new Vector3(0.45f, 5f, 19f), blue);
         Cube("Station_Wall_Back", new Vector3(0f, 2.5f, 17.4f), new Vector3(19f, 5f, 0.45f), blue);
@@ -123,8 +126,6 @@ public static class YohakuBootstrap
         Cube("Station_Front_Right", new Vector3(6.3f, 2.5f, -1.4f), new Vector3(6.8f, 5f, 0.45f), blue);
         Cube("Station_Front_Lintel", new Vector3(0f, 4.55f, -1.4f), new Vector3(5.8f, 0.9f, 0.45f), blue);
         Cube("Station_Roof_Blockout", new Vector3(0f, 5.15f, 8f), new Vector3(19f, 0.35f, 19f), metal);
-
-        // Internal partitions suggest a reception hall, generator bay and operations corridor.
         Cube("Partition_Generator_Left", new Vector3(3.2f, 2.2f, 10.4f), new Vector3(0.25f, 4.4f, 13f), concrete);
         Cube("Partition_Generator_Back", new Vector3(6.2f, 2.2f, 4.1f), new Vector3(6f, 4.4f, 0.25f), concrete);
         Cube("Partition_Operations", new Vector3(-4.2f, 2.2f, 13.4f), new Vector3(9.5f, 4.4f, 0.25f), concrete);
@@ -211,7 +212,6 @@ public static class YohakuBootstrap
         moon.intensity = 0.65f;
         moon.transform.rotation = Quaternion.Euler(32f, -28f, 0f);
         moon.shadows = LightShadows.Soft;
-
         AddPointLight("Airlock_ColdLamp", new Vector3(0f, 3.8f, 0.4f), new Color(0.42f, 0.72f, 1f), 7f, 8f);
         AddPointLight("Lobby_AmberLamp", new Vector3(-2f, 3.5f, 7f), new Color(1f, 0.48f, 0.19f), 5f, 7f);
         AddPointLight("Generator_RedLamp", new Vector3(5.1f, 2.6f, 8f), new Color(1f, 0.08f, 0.04f), 4f, 5f);
