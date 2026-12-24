@@ -1,0 +1,146 @@
+using UnityEngine;
+
+namespace Yohaku
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class TouchFirstPersonController : MonoBehaviour
+    {
+        [Header("References")]
+        [SerializeField] private Transform cameraRoot;
+        [SerializeField] private Light flashlight;
+
+        [Header("Movement")]
+        [SerializeField] private float walkSpeed = 2.25f;
+        [SerializeField] private float sprintSpeed = 4.1f;
+        [SerializeField] private float lookSensitivity = 0.12f;
+        [SerializeField] private float joystickRadius = 105f;
+
+        private CharacterController character;
+        private int moveFinger = -1;
+        private int lookFinger = -1;
+        private Vector2 moveOrigin;
+        private Vector2 moveInput;
+        private Vector2 lookDelta;
+        private float pitch;
+        private bool sprintHeld;
+        private bool flashlightOn = true;
+        private Vector2 mouseLook;
+
+        public float AdrenalineSpeedMultiplier { get; set; } = 1f;
+        public float LookSensitivity { get => lookSensitivity; set => lookSensitivity = Mathf.Clamp(value, 0.04f, 0.35f); }
+
+        private void Awake()
+        {
+            character = GetComponent<CharacterController>();
+            if (cameraRoot == null && Camera.main != null) cameraRoot = Camera.main.transform;
+            if (flashlight == null && cameraRoot != null) flashlight = cameraRoot.GetComponentInChildren<Light>();
+        }
+
+        private void Update()
+        {
+            ReadTouchInput();
+#if UNITY_EDITOR || UNITY_STANDALONE
+            moveInput = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            if (moveInput.sqrMagnitude > 1f) moveInput.Normalize();
+            mouseLook = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+            if (Input.GetMouseButton(1)) ApplyLook(mouseLook * 8f);
+            sprintHeld = Input.GetKey(KeyCode.LeftShift);
+            if (Input.GetKeyDown(KeyCode.F)) ToggleFlashlight();
+#endif
+            Move();
+        }
+
+        private void ReadTouchInput()
+        {
+            lookDelta = Vector2.zero;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                if (t.phase == TouchPhase.Began)
+                {
+                    if (t.position.x < Screen.width * 0.48f && moveFinger < 0)
+                    {
+                        moveFinger = t.fingerId;
+                        moveOrigin = t.position;
+                    }
+                    else if (t.position.x >= Screen.width * 0.48f && lookFinger < 0)
+                    {
+                        lookFinger = t.fingerId;
+                    }
+                }
+
+                if (t.fingerId == moveFinger)
+                {
+                    if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled)
+                    {
+                        moveFinger = -1;
+                        moveInput = Vector2.zero;
+                    }
+                    else
+                    {
+                        Vector2 d = (t.position - moveOrigin) / joystickRadius;
+                        moveInput = Vector2.ClampMagnitude(d, 1f);
+                    }
+                }
+                else if (t.fingerId == lookFinger)
+                {
+                    if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) lookFinger = -1;
+                    else lookDelta += t.deltaPosition;
+                }
+            }
+
+            if (lookDelta.sqrMagnitude > 0f) ApplyLook(lookDelta);
+        }
+
+        private void ApplyLook(Vector2 delta)
+        {
+            if (cameraRoot == null) return;
+            float yaw = delta.x * lookSensitivity;
+            float vertical = delta.y * lookSensitivity;
+            transform.Rotate(Vector3.up, yaw, Space.World);
+            pitch = Mathf.Clamp(pitch - vertical, -82f, 82f);
+            cameraRoot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+        }
+
+        private void Move()
+        {
+            if (character == null) return;
+            Vector3 direction = transform.right * moveInput.x + transform.forward * moveInput.y;
+            float speed = (sprintHeld ? sprintSpeed : walkSpeed) * AdrenalineSpeedMultiplier;
+            character.SimpleMove(direction * speed);
+        }
+
+        private void OnGUI()
+        {
+            if (Application.isMobilePlatform)
+            {
+                float s = Mathf.Clamp(Screen.width / 390f, 0.8f, 1.35f);
+                if (moveFinger >= 0)
+                {
+                    Vector2 p = new Vector2(moveOrigin.x, Screen.height - moveOrigin.y);
+                    DrawCircle(p, 54f * s, new Color(0.7f, 0.85f, 1f, 0.17f));
+                    DrawCircle(p + new Vector2(moveInput.x, -moveInput.y) * 42f * s, 21f * s, new Color(0.8f, 0.9f, 1f, 0.45f));
+                }
+                GUI.color = new Color(0.82f, 0.9f, 1f, 0.78f);
+                if (GUI.Button(new Rect(Screen.width - 112f * s, Screen.height - 100f * s, 92f * s, 54f * s), sprintHeld ? "RUN" : "SPRINT"))
+                    sprintHeld = !sprintHeld;
+                if (GUI.Button(new Rect(Screen.width - 112f * s, 24f * s, 92f * s, 48f * s), flashlightOn ? "LIGHT ON" : "LIGHT OFF"))
+                    ToggleFlashlight();
+            }
+        }
+
+        private static void DrawCircle(Vector2 center, float radius, Color color)
+        {
+            Color old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f), Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        private void ToggleFlashlight()
+        {
+            flashlightOn = !flashlightOn;
+            if (flashlight != null) flashlight.enabled = flashlightOn;
+        }
+    }
+}
