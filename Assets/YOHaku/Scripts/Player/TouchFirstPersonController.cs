@@ -25,6 +25,7 @@ namespace Yohaku
         private bool sprintHeld;
         private bool flashlightOn = true;
         private Vector2 mouseLook;
+        private static Texture2D circleTexture;
 
         public float AdrenalineSpeedMultiplier { get; set; } = 1f;
         public float LookSensitivity { get => lookSensitivity; set => lookSensitivity = Mathf.Clamp(value, 0.04f, 0.35f); }
@@ -131,9 +132,22 @@ namespace Yohaku
 
         private static void DrawCircle(Vector2 center, float radius, Color color)
         {
+            if (circleTexture == null)
+            {
+                circleTexture = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+                circleTexture.hideFlags = HideFlags.HideAndDontSave;
+                for (int y = 0; y < 64; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    float dx = (x + 0.5f) / 64f - 0.5f;
+                    float dy = (y + 0.5f) / 64f - 0.5f;
+                    circleTexture.SetPixel(x, y, dx * dx + dy * dy <= 0.25f ? Color.white : Color.clear);
+                }
+                circleTexture.Apply();
+            }
             Color old = GUI.color;
             GUI.color = color;
-            GUI.DrawTexture(new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(center.x - radius, center.y - radius, radius * 2f, radius * 2f), circleTexture);
             GUI.color = old;
         }
 
