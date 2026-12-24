@@ -5,49 +5,66 @@ namespace Yohaku
     public sealed class AmbienceAudioDirector : MonoBehaviour
     {
         private AudioSource exterior;
-        private AudioSource interior;
+        private AudioSource ventilation;
+        private AudioSource electrical;
+        private AudioSource coolingTicks;
+        private AudioSource radioStatic;
         private AudioSource details;
         private bool indoors;
 
         private void Awake()
         {
-            exterior = gameObject.AddComponent<AudioSource>();
-            interior = gameObject.AddComponent<AudioSource>();
-            details = gameObject.AddComponent<AudioSource>();
-            Configure(exterior, true, 0.32f);
-            Configure(interior, true, 0.2f);
-            Configure(details, false, 0.55f);
-            exterior.clip = Resources.Load<AudioClip>("Sounds/Ambience/AMB_Exterior_Wind_Loop");
-            interior.clip = Resources.Load<AudioClip>("Sounds/Ambience/AMB_Interior_Ventilation_Loop");
-            if (exterior.clip != null) exterior.Play();
-            if (interior.clip != null) interior.Play();
-            InvokeRepeating(nameof(PlayAmbientDetail), 14f, 19f);
+            exterior = CreateSource(true, 0.32f);
+            ventilation = CreateSource(true, 0.2f);
+            electrical = CreateSource(true, 0.1f);
+            coolingTicks = CreateSource(true, 0.08f);
+            radioStatic = CreateSource(true, 0.025f);
+            details = CreateSource(false, 0.55f);
+
+            exterior.clip = Load("AMB_Exterior_Wind_Loop");
+            ventilation.clip = Load("AMB_Interior_Ventilation_Loop");
+            electrical.clip = Load("AMB_Interior_ElectricalHum_Loop");
+            coolingTicks.clip = Load("AMB_Interior_CoolingEngine_Tick_Loop");
+            radioStatic.clip = Load("AMB_Interior_RadioStatic_Loop");
+
+            PlayIfPresent(exterior);
+            PlayIfPresent(ventilation);
+            PlayIfPresent(electrical);
+            PlayIfPresent(coolingTicks);
+            PlayIfPresent(radioStatic);
+            InvokeRepeating(nameof(PlayAmbientDetail), 16f, 21f);
         }
 
-        private static void Configure(AudioSource source, bool loop, float volume)
+        private AudioSource CreateSource(bool loop, float volume)
         {
+            var source = gameObject.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.loop = loop;
             source.volume = volume;
             source.spatialBlend = 0f;
+            return source;
         }
+
+        private static AudioClip Load(string name) => Resources.Load<AudioClip>("Sounds/Ambience/" + name);
+        private static void PlayIfPresent(AudioSource source) { if (source.clip != null) source.Play(); }
 
         private void Update()
         {
-            float targetExterior = indoors ? 0.055f : 0.32f;
-            float targetInterior = indoors ? 0.24f : 0.035f;
-            exterior.volume = Mathf.MoveTowards(exterior.volume, targetExterior, Time.deltaTime * 0.12f);
-            interior.volume = Mathf.MoveTowards(interior.volume, targetInterior, Time.deltaTime * 0.1f);
+            exterior.volume = Mathf.MoveTowards(exterior.volume, indoors ? 0.055f : 0.32f, Time.deltaTime * 0.12f);
+            ventilation.volume = Mathf.MoveTowards(ventilation.volume, indoors ? 0.24f : 0.035f, Time.deltaTime * 0.1f);
+            electrical.volume = Mathf.MoveTowards(electrical.volume, indoors ? 0.12f : 0.015f, Time.deltaTime * 0.08f);
+            coolingTicks.volume = Mathf.MoveTowards(coolingTicks.volume, indoors ? 0.085f : 0f, Time.deltaTime * 0.06f);
+            radioStatic.volume = Mathf.MoveTowards(radioStatic.volume, indoors ? 0.035f : 0f, Time.deltaTime * 0.04f);
         }
 
         private void PlayAmbientDetail()
         {
+            if (details.isPlaying) return;
             string[] keys = indoors
-                ? new[] { "AMB_Interior_CoolingEngine_Tick_Loop", "AMB_Interior_DistantNoise", "AMB_Interior_RadioStatic_Loop", "AMB_Interior_ElectricalHum_Loop" }
-                : new[] { "AMB_Exterior_Metal_Creak", "AMB_Exterior_DistantImpact" };
-            string key = keys[Random.Range(0, keys.Length)];
-            AudioClip clip = Resources.Load<AudioClip>("Sounds/Ambience/" + key);
-            if (clip != null && !details.isPlaying) details.PlayOneShot(clip);
+                ? new[] { "AMB_Interior_DistantNoise", "AMB_Interior_DistantNoise", "AMB_Exterior_Metal_Creak" }
+                : new[] { "AMB_Exterior_Metal_Creak", "AMB_Exterior_DistantImpact", "AMB_Interior_DistantNoise" };
+            AudioClip clip = Load(keys[Random.Range(0, keys.Length)]);
+            if (clip != null) details.PlayOneShot(clip);
         }
 
         public void SetIndoors(bool value) => indoors = value;
