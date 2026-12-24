@@ -83,19 +83,32 @@ final class GameEngine: NSObject, SCNSceneRendererDelegate {
         let spot = SCNLight()
         spot.type = .spot
         spot.color = UIColor(red: 0.78, green: 0.9, blue: 0.96, alpha: 1)
-        spot.intensity = 1700
-        spot.spotInnerAngle = 34
-        spot.spotOuterAngle = 66
-        spot.attenuationFalloffExponent = 1.4
-        spot.attenuationStartDistance = 0.12
-        spot.attenuationEndDistance = 31
+        spot.intensity = 2350
+        spot.spotInnerAngle = 82
+        spot.spotOuterAngle = 118
+        spot.attenuationFalloffExponent = 1.15
+        spot.attenuationStartDistance = 0.08
+        spot.attenuationEndDistance = 46
         spot.castsShadow = true
         spot.shadowMode = .deferred
         spot.shadowRadius = 2.2
         spot.shadowMapSize = CGSize(width: 1536, height: 1536)
         flashlight.light = spot
-        flashlight.position = SCNVector3(0.08, -0.08, -0.12)
+        flashlight.position = SCNVector3(0.04, -0.035, -0.08)
         camera.addChildNode(flashlight)
+
+        // A low-power camera-mounted fill removes the hard circular "peephole" edge.
+        let fill = SCNNode()
+        fill.name = "flashlight_soft_fill"
+        let fillLight = SCNLight()
+        fillLight.type = .omni
+        fillLight.color = UIColor(red: 0.48, green: 0.68, blue: 0.78, alpha: 1)
+        fillLight.intensity = 115
+        fillLight.attenuationStartDistance = 0.2
+        fillLight.attenuationEndDistance = 9
+        fill.light = fillLight
+        fill.position = SCNVector3(0, -0.02, -0.12)
+        camera.addChildNode(fill)
 
         let ambient = SCNNode()
         ambient.name = "permanent_ambient"
