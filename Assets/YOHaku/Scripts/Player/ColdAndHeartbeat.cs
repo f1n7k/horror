@@ -28,10 +28,13 @@ namespace Yohaku
             heartbeatSource = GetComponent<AudioSource>();
             heartbeatSource.playOnAwake = false;
             heartbeatSource.loop = false;
+            heartbeatSource.volume = 1f;
             heartbeatClip = Resources.Load<AudioClip>("Sounds/Player/PLAYER_Heartbeat_OneShot");
             if (playerCamera == null) playerCamera = Camera.main;
             if (playerCamera != null) baseFov = playerCamera.fieldOfView;
             if (controller == null) controller = GetComponent<TouchFirstPersonController>();
+            nextBeat = Time.time + 0.75f;
+            Application.targetFrameRate = 60;
         }
 
         private void Update()
@@ -43,20 +46,22 @@ namespace Yohaku
             if (controller != null) controller.AdrenalineSpeedMultiplier = 1f + 0.07f * sigmoid;
 
             float audible = Mathf.InverseLerp(105f, 145f, currentBpm);
-            heartbeatSource.volume = Mathf.Lerp(0f, 0.72f, audible);
             float interval = 60f / currentBpm;
             if (Time.time >= nextBeat)
             {
                 nextBeat = Time.time + interval;
-                if (heartbeatClip != null && audible > 0.01f) heartbeatSource.PlayOneShot(heartbeatClip, audible);
-                pulseRemaining = 0.2f;
+                if (heartbeatClip != null && audible > 0.01f)
+                {
+                    heartbeatSource.PlayOneShot(heartbeatClip, audible * 0.72f);
+                    pulseRemaining = 0.2f;
+                }
             }
 
             pulseRemaining = Mathf.Max(0f, pulseRemaining - Time.deltaTime);
             if (playerCamera != null)
             {
-                float pulse = pulseRemaining > 0f ? 1f - pulseRemaining / 0.2f : 0f;
-                float envelope = pulseRemaining > 0f ? Mathf.Sin(pulse * Mathf.PI) : 0f;
+                float phase = pulseRemaining > 0f ? 1f - pulseRemaining / 0.2f : 0f;
+                float envelope = pulseRemaining > 0f ? Mathf.Sin(phase * Mathf.PI) : 0f;
                 playerCamera.fieldOfView = Mathf.Lerp(playerCamera.fieldOfView, baseFov - envelope * 1.2f, Time.deltaTime * 18f);
             }
         }
