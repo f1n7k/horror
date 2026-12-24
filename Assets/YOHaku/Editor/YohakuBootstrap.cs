@@ -61,20 +61,28 @@ public static class YohakuBootstrap
     private static void ConfigureRendering()
     {
         Directory.CreateDirectory("Assets/YOHaku");
-        var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
-        AssetDatabase.CreateAsset(renderer, "Assets/YOHaku/YOHaku_Renderer.asset");
-        var pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
-        var serialized = new SerializedObject(pipeline);
-        var renderers = serialized.FindProperty("m_RendererDataList");
-        if (renderers != null)
+        var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/YOHaku/YOHaku_Renderer.asset");
+        if (renderer == null)
         {
-            renderers.arraySize = 1;
-            renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+            AssetDatabase.CreateAsset(renderer, "Assets/YOHaku/YOHaku_Renderer.asset");
         }
-        var defaultIndex = serialized.FindProperty("m_DefaultRendererIndex");
-        if (defaultIndex != null) defaultIndex.intValue = 0;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
-        AssetDatabase.CreateAsset(pipeline, "Assets/YOHaku/YOHaku_URP.asset");
+        var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/YOHaku/YOHaku_URP.asset");
+        if (pipeline == null)
+        {
+            pipeline = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+            var serialized = new SerializedObject(pipeline);
+            var renderers = serialized.FindProperty("m_RendererDataList");
+            if (renderers != null)
+            {
+                renderers.arraySize = 1;
+                renderers.GetArrayElementAtIndex(0).objectReferenceValue = renderer;
+            }
+            var defaultIndex = serialized.FindProperty("m_DefaultRendererIndex");
+            if (defaultIndex != null) defaultIndex.intValue = 0;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(pipeline, "Assets/YOHaku/YOHaku_URP.asset");
+        }
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
     }
