@@ -4,7 +4,8 @@ struct GameHUD: View {
     @EnvironmentObject private var store: GameStore
     @State private var previousDrag = CGSize.zero
     @State private var joystickOffset = CGSize.zero
-    private let joystickRadius: CGFloat = 48
+    @State private var joystickAnchor = CGPoint.zero
+    @State private var joystickActive = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -13,11 +14,11 @@ struct GameHUD: View {
                     .blur(radius: CGFloat(store.coldBlur))
                     .ignoresSafeArea()
 
-                // The look surface sits between the movement pad and action buttons.
+                // Right half is reserved for camera look; left half is a floating movement stick.
                 Color.clear
                     .contentShape(Rectangle())
-                    .frame(width: proxy.size.width * 0.56, height: proxy.size.height)
-                    .position(x: proxy.size.width * 0.515, y: proxy.size.height * 0.5)
+                    .frame(width: proxy.size.width * 0.43, height: proxy.size.height)
+                    .position(x: proxy.size.width * 0.715, y: proxy.size.height * 0.5)
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { value in
@@ -32,6 +33,46 @@ struct GameHUD: View {
                                 store.engine.setLooking(false)
                             }
                     )
+
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(width: proxy.size.width * 0.5, height: proxy.size.height)
+                    .position(x: proxy.size.width * 0.25, y: proxy.size.height * 0.5)
+                    .gesture(
+                        DragGesture(minimumDistance: 0, coordinateSpace: .named("gameHUD"))
+                            .onChanged { value in
+                                if !joystickActive {
+                                    let size = 124 * CGFloat(store.joystickSize)
+                                    let margin = size * 0.52
+                                    joystickAnchor = CGPoint(
+                                        x: min(max(value.startLocation.x, margin), proxy.size.width * 0.5 - margin),
+                                        y: min(max(value.startLocation.y, margin), proxy.size.height - margin)
+                                    )
+                                    joystickActive = true
+                                }
+                                let radius = 48 * CGFloat(store.joystickSize)
+                                let dx = value.location.x - joystickAnchor.x
+                                let dy = value.location.y - joystickAnchor.y
+                                let length = hypot(dx, dy)
+                                let scale = length > radius ? radius / length : 1
+                                joystickOffset = CGSize(width: dx * scale, height: dy * scale)
+                                store.engine.setMovement(CGPoint(
+                                    x: joystickOffset.width / radius,
+                                    y: -joystickOffset.height / radius
+                                ))
+                            }
+                            .onEnded { _ in
+                                joystickOffset = .zero
+                                joystickActive = false
+                                store.engine.setMovement(.zero)
+                            }
+                    )
+
+                if joystickActive {
+                    joystickVisual
+                        .position(joystickAnchor)
+                        .allowsHitTesting(false)
+                }
 
                 Circle()
                     .stroke(.white.opacity(0.48), lineWidth: 1)
@@ -91,7 +132,6 @@ struct GameHUD: View {
                         }
                         .frame(width: 158)
                         Spacer(minLength: 10)
-                        joystick
                         Spacer(minLength: 8)
                         VStack(spacing: 10) {
                             actionButton(icon: "figure.run", label: "БЕГ", size: 54) { store.engine.toggleSprint() }
@@ -127,39 +167,24 @@ struct GameHUD: View {
 
                 coldOverlay(size: proxy.size)
             }
+            .coordinateSpace(name: "gameHUD")
             .animation(.easeInOut(duration: 0.22), value: store.isInteracting)
             .animation(.easeInOut(duration: 0.2), value: store.showMessage)
         }
         .ignoresSafeArea()
     }
 
-    private var joystick: some View {
+    private var joystickVisual: some View {
         let size: CGFloat = 124 * CGFloat(store.joystickSize)
         return ZStack {
-            Circle().fill(.black.opacity(0.28)).frame(width: size, height: size)
-            Circle().stroke(.white.opacity(0.42), lineWidth: 1).frame(width: size * 0.86, height: size * 0.86)
-            Circle().stroke(.white.opacity(0.14), lineWidth: 1).frame(width: size * 0.55, height: size * 0.55)
-            Circle().fill(.white.opacity(0.22)).frame(width: size * 0.38, height: size * 0.38)
-                .overlay(Circle().stroke(.white.opacity(0.55), lineWidth: 1))
+            Circle().fill(.black.opacity(0.30)).frame(width: size, height: size)
+            Circle().stroke(.white.opacity(0.48), lineWidth: 1).frame(width: size * 0.86, height: size * 0.86)
+            Circle().stroke(.white.opacity(0.18), lineWidth: 1).frame(width: size * 0.55, height: size * 0.55)
+            Circle().fill(.white.opacity(0.24)).frame(width: size * 0.38, height: size * 0.38)
+                .overlay(Circle().stroke(.white.opacity(0.62), lineWidth: 1))
                 .offset(joystickOffset)
         }
         .frame(width: size, height: size)
-        .contentShape(Circle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    let vector = value.translation
-                    let radius = size * 0.36
-                    let length = hypot(vector.width, vector.height)
-                    let scale = length > radius ? radius / length : 1
-                    joystickOffset = CGSize(width: vector.width * scale, height: vector.height * scale)
-                    store.engine.setMovement(CGPoint(x: joystickOffset.width / radius, y: -joystickOffset.height / radius))
-                }
-                .onEnded { _ in
-                    joystickOffset = .zero
-                    store.engine.setMovement(.zero)
-                }
-        )
     }
 
     private func actionButton(icon: String, label: String, size: CGFloat, action: @escaping () -> Void) -> some View {
