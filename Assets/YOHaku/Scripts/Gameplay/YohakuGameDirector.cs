@@ -21,7 +21,7 @@ namespace Yohaku
         private bool standOverTriggered;
         private bool episodeStarted;
         private EpisodeStage stage = EpisodeStage.RestorePower;
-        private string statusMessage = "The station is silent. Find the generator room.";
+        private string statusMessage = "На станции тихо. Найдите генераторную.";
         private float statusUntil;
 
         public EpisodeStage Stage => stage;
@@ -37,17 +37,17 @@ namespace Yohaku
                 switch (stage)
                 {
                     case EpisodeStage.RestorePower:
-                        return "OBJECTIVE  Restore power in the Generator room  (" + CountBreakers() + "/3)";
+                        return "ЗАДАЧА  Восстановите питание в генераторной  (" + CountBreakers() + "/3)";
                     case EpisodeStage.StartGenerator:
-                        return "OBJECTIVE  Start the diesel generator in the Generator room";
+                        return "ЗАДАЧА  Запустите дизельный генератор";
                     case EpisodeStage.ContactRadio:
-                        return "OBJECTIVE  Send an emergency transmission from Operations";
+                        return "ЗАДАЧА  Передайте сигнал из операторской";
                     case EpisodeStage.Escape:
-                        return "OBJECTIVE  Get outside. The Listener heard the transmission.";
+                        return "ЗАДАЧА  Выберитесь наружу. Существо услышало сигнал.";
                     case EpisodeStage.Won:
-                        return "EPISODE COMPLETE";
+                        return "ЭПИЗОД ПРОЙДЕН";
                     default:
-                        return "SIGNAL LOST";
+                        return "СИГНАЛ ПОТЕРЯН";
                 }
             }
         }
@@ -83,7 +83,7 @@ namespace Yohaku
             if (stage == EpisodeStage.Won) return;
 
             if (survival != null && survival.BodyTemperature <= criticalColdTemperature)
-                PlayerLost("Your body temperature has fallen too low.");
+                PlayerLost("Вы слишком сильно замёрзли.");
         }
 
         private void UpdateLossSequence()
@@ -113,22 +113,22 @@ namespace Yohaku
         {
             if (stage != EpisodeStage.RestorePower)
             {
-                ShowStatus("The electrical panel is already configured.");
+                ShowStatus("Электрощит уже настроен.");
                 return false;
             }
             if (index < 0 || index >= breakers.Length) return false;
             if (breakers[index])
             {
-                ShowStatus("This breaker is already engaged.");
+                ShowStatus("Этот автомат уже включён.");
                 return false;
             }
 
             breakers[index] = true;
-            ShowStatus("Breaker " + (index + 1) + " engaged. " + CountBreakers() + "/3");
+            ShowStatus("Автомат " + (index + 1) + " включён. " + CountBreakers() + "/3");
             if (PowerRestored)
             {
                 stage = EpisodeStage.StartGenerator;
-                ShowStatus("Breaker panel online. Start the diesel generator.");
+                ShowStatus("Питание восстановлено. Запустите дизельный генератор.");
 
             }
             return true;
@@ -138,11 +138,11 @@ namespace Yohaku
         {
             if (stage != EpisodeStage.StartGenerator)
             {
-                ShowStatus("Restore all three breakers before starting the generator.");
+                ShowStatus("Сначала включите все три автомата.");
                 return false;
             }
             stage = EpisodeStage.ContactRadio;
-            ShowStatus("Generator running. The Listener is awake. Find the radio in Operations.");
+            ShowStatus("Генератор запущен. Существо проснулось. Найдите радиостанцию в операторской.");
             if (listener != null) listener.BeginStalking();
             return true;
         }
@@ -152,10 +152,10 @@ namespace Yohaku
             if (!episodeStarted || IsTerminal || flashlightBattery == null) return false;
             if (!flashlightBattery.AddCharge(35f))
             {
-                ShowStatus("Flashlight battery is already full.");
+                ShowStatus("Аккумулятор фонаря уже заряжен.");
                 return false;
             }
-            ShowStatus("Spare battery collected. Flashlight charge restored.");
+            ShowStatus("Запасная батарея найдена. Заряд фонаря восстановлен.");
             return true;
         }
 
@@ -163,13 +163,13 @@ namespace Yohaku
         {
             if (stage != EpisodeStage.ContactRadio)
             {
-                ShowStatus(stage == EpisodeStage.Escape ? "The emergency transmission was already sent." :
-                    "The generator must be running before the radio can transmit.");
+                ShowStatus(stage == EpisodeStage.Escape ? "Сигнал уже передан." :
+                    "Для передачи сигнала сначала запустите генератор.");
                 return false;
             }
 
             stage = EpisodeStage.Escape;
-            ShowStatus("Transmission sent. Something is coming. Get out!");
+            ShowStatus("Сигнал передан. Что-то приближается. Бегите!");
             if (listener != null) listener.BeginHunt();
             return true;
         }
@@ -178,7 +178,7 @@ namespace Yohaku
         {
             if (stage != EpisodeStage.Escape) return;
             stage = EpisodeStage.Won;
-            statusMessage = "You made it out. The signal is still repeating inside.";
+            statusMessage = "Вы выбрались. Сигнал всё ещё повторяется внутри.";
             statusUntil = float.PositiveInfinity;
             if (movement != null) movement.enabled = false;
             if (listener != null) listener.StopForEnding();
@@ -231,7 +231,7 @@ namespace Yohaku
                 normal = { textColor = stage == EpisodeStage.Won ? new Color(.55f, .85f, 1f) : new Color(1f, .5f, .45f) }
             };
             GUI.Label(new Rect(panel.x + 16f, panel.y + 22f, panel.width - 32f, 45f),
-                stage == EpisodeStage.Won ? "YŌHAKU  /  SURVIVED" : "YŌHAKU  /  LOST", title);
+                stage == EpisodeStage.Won ? "YŌHAKU  /  ВЫЖИЛИ" : "YŌHAKU  /  ПОГИБЛИ", title);
 
             GUIStyle body = new GUIStyle(GUI.skin.label)
             {
@@ -241,7 +241,7 @@ namespace Yohaku
                 normal = { textColor = Color.white }
             };
             GUI.Label(new Rect(panel.x + 24f, panel.y + 72f, panel.width - 48f, 44f), statusMessage, body);
-            if (GUI.Button(new Rect(panel.x + 75f, panel.y + 132f, panel.width - 150f, 38f), "RESTART"))
+            if (GUI.Button(new Rect(panel.x + 75f, panel.y + 132f, panel.width - 150f, 38f), "ЗАНОВО"))
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
     }
