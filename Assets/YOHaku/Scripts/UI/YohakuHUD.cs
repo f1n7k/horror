@@ -25,17 +25,17 @@ namespace Yohaku
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = new Color(0.82f, 0.91f, 1f) }
             };
-            GUI.Label(new Rect(22f, 18f, 300f, 28f), "YŌHAKU  /  POLAR STATION", style);
+            GUI.Label(new Rect(22f, 18f, 300f, 28f), "YŌHAKU  /  ПОЛЯРНАЯ СТАНЦИЯ", style);
             GUI.Label(new Rect(22f, 44f, 220f, 26f),
-                survival != null ? $"CORE TEMP  {survival.BodyTemperature:0.0} °C" : "CORE TEMP  --", style);
+                survival != null ? $"ТЕМПЕРАТУРА  {survival.BodyTemperature:0.0} °C" : "ТЕМПЕРАТУРА  --", style);
             GUI.Label(new Rect(22f, 68f, 220f, 24f),
-                survival != null && survival.HeartRate > 105f ? $"PULSE  {survival.HeartRate:0} BPM" : "PULSE  —", style);
+                survival != null && survival.HeartRate > 105f ? $"ПУЛЬС  {survival.HeartRate:0} УД/МИН" : "ПУЛЬС  —", style);
 
             if (battery != null)
             {
                 Color previous = style.normal.textColor;
                 style.normal.textColor = battery.IsLow ? new Color(1f, .52f, .38f) : new Color(.82f, .91f, 1f);
-                GUI.Label(new Rect(22f, 91f, 220f, 24f), $"FLASHLIGHT  {battery.Charge:0}%", style);
+                GUI.Label(new Rect(22f, 91f, 220f, 24f), $"ФОНАРЬ  {battery.Charge:0}%", style);
                 style.normal.textColor = previous;
             }
 
