@@ -8,11 +8,11 @@ namespace Yohaku
     {
         private enum BrainState { Dormant, Stalking, Hunting, Attacking, Ending }
 
-        [SerializeField] private float stalkSpeed = .55f;
-        [SerializeField] private float walkSpeed = 1.45f;
-        [SerializeField] private float runSpeed = 3.25f;
-        [SerializeField] private float crawlSpeed = .55f;
-        [SerializeField] private float detectionRange = 10f;
+        [SerializeField] private float stalkSpeed = .4f;
+        [SerializeField] private float walkSpeed = .9f;
+        [SerializeField] private float runSpeed = 4.8f;
+        [SerializeField] private float crawlSpeed = .5f;
+        [SerializeField] private float detectionRange = 7.5f;
         [SerializeField] private float attackRange = 1.55f;
 
         private CharacterController character;
