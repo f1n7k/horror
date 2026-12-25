@@ -78,6 +78,13 @@ public static class YohakuEpisodeBuilder
         if (interactor == null) interactor = player.AddComponent<YohakuPlayerInteractor>();
         interactor.Configure(viewCamera, director);
 
+        movement.enabled = false;
+        survival.enabled = false;
+        var music = UnityEngine.Object.FindFirstObjectByType<YohakuMusicDirector>();
+        var menuObject = new GameObject("YOHaku_MainMenu");
+        var menu = menuObject.AddComponent<YohakuMainMenu>();
+        menu.Configure(director, movement, survival, music);
+
         CreateInteriorZone();
         CreateExitZone(director);
 
@@ -186,7 +193,8 @@ public static class YohakuEpisodeBuilder
                 name == "YOHaku_Listener_Runtime" ||
                 name == "YOHaku_GameDirector" ||
                 name == "Episode_Exit_Zone" ||
-                name == "Listener_Navigation";
+                name == "Listener_Navigation" ||
+                name == "YOHaku_MainMenu";
 
             if (oldBlockout) UnityEngine.Object.DestroyImmediate(root);
         }
