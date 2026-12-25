@@ -209,6 +209,7 @@ public static class YohakuBootstrap
     {
         var audio = new GameObject("AudioSystems");
         audio.AddComponent<AmbienceAudioDirector>();
+        audio.AddComponent<YohakuMusicDirector>();
         var hud = new GameObject("HUD");
         hud.AddComponent<YohakuHUD>();
     }
