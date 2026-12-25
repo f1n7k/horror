@@ -84,8 +84,16 @@ public sealed class YohakuImporter : AssetPostprocessor
             throw new DirectoryNotFoundException("Missing texture folder: " + sourceTextures);
 
         string destinationTextures = destination + "/Textures";
-        if (Directory.Exists(destinationTextures)) Directory.Delete(destinationTextures, true);
-        FileUtil.CopyFileOrDirectory(sourceTextures, destinationTextures);
+        Directory.CreateDirectory(destinationTextures);
+        foreach (string sourceFile in Directory.GetFiles(sourceTextures, "*", SearchOption.AllDirectories))
+        {
+            string relativePath = sourceFile.Substring(sourceTextures.Length)
+                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string destinationFile = Path.Combine(destinationTextures, relativePath);
+            string destinationFolder = Path.GetDirectoryName(destinationFile);
+            if (!string.IsNullOrEmpty(destinationFolder)) Directory.CreateDirectory(destinationFolder);
+            File.Copy(sourceFile, destinationFile, true);
+        }
     }
 
     private static Texture2D LoadTexture(string directory, string name) =>
