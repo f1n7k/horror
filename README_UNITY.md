@@ -18,7 +18,19 @@ This creates `Assets/Scenes/YOHaku_Prototype.unity`, copies the currently tracke
 
 The first scene is a playable blockout used to verify touch movement, look, flashlight, cold exposure, heartbeat feedback and ambience transitions. It is not the final station art. The Claude station and Listener have now been generated and their FBX round-trip reports checked. Their source FBX, Blend files, reports, and texture sets are tracked under `models_claudeSonnet5-5/`.
 
-## Import Claude models\n\nAfter the first scene has been generated and Unity has finished compiling editor scripts:\n\n1. Choose `YOHaku → 1. Import Claude Models And Textures`. This copies the generated FBX files and texture folders into `Assets/YOHaku/Station` and `Assets/YOHaku/Listener`.\n2. Choose `YOHaku → 2. Build Station Prefab`.\n3. Choose `YOHaku → 3. Build Listener Prefab And Animator`. This creates the Listener prefab and a Generic Animator Controller with the seven imported clips.\n4. Inspect both prefabs before replacing the prototype blockout in the playable scene. Keep the original `.blend` sources under `models_claudeSonnet5-5/`; they are not copied into Unity Assets.\n\nThe station importer creates collision proxies, doors with smooth hinge rotation, breaker/radio interaction targets, point lights and LOD groups where the FBX provides LOD meshes. The Listener uses Generic rig import so the long-neck and extreme poses remain faithful. Its runtime brain crossfades among Idle, Stalk, Walk, Run, Crawl, Lunge and StandOver. The first playable episode objective is: engage three generator breakers, send an emergency radio transmission from Operations, then escape outside. The creature becomes active after power is restored and hunts after the radio transmission.\n\n## Controls
+## Import Claude models
+
+After the first scene has been generated and Unity has finished compiling editor scripts:
+
+1. Choose `YOHaku → 1. Import Claude Models And Textures`. This copies the generated FBX files and texture folders into `Assets/YOHaku/Station` and `Assets/YOHaku/Listener`.
+2. Choose `YOHaku → 2. Build Station Prefab`.
+3. Choose `YOHaku → 3. Build Listener Prefab And Animator`. This creates the Listener prefab and a Generic Animator Controller with the seven imported clips.
+4. Choose `YOHaku → 4. Assemble Playable Episode`. This replaces the temporary blockout roots with the Claude station prefab, places the player and Listener at the FBX spawn markers, and wires the gameplay systems.
+5. Keep the original `.blend` sources under `models_claudeSonnet5-5/`; they are not copied into Unity Assets.
+
+The station importer creates collision proxies, doors with smooth hinge rotation, breaker/radio interaction targets, point lights and LOD groups where the FBX provides LOD meshes. The Listener uses Generic rig import so the long-neck and extreme poses remain faithful. Its runtime brain crossfades among Idle, Stalk, Walk, Run, Crawl, Lunge and StandOver. The first playable episode objective is: engage three generator breakers, send an emergency radio transmission from Operations, then escape outside. The creature becomes active after power is restored and hunts after the radio transmission.
+
+## Controls
 
 - Mobile: dynamic joystick on the left half; drag on the right half to look.
 - Sprint and flashlight buttons are on the right side.
@@ -42,6 +54,9 @@ The Linux GameCI job exports an Xcode project, not a signed IPA. Xcode compilati
 
 ## Current limitations
 
-- The scene is a first playable blockout, not final station geometry.
-- The Claude Blender scripts have not yet been executed or validated.
-- Creature AI, doors, generator puzzle, radio sequence, objectives, save system, final UI, and Apple signing are not included in this foundation commit.
+- The playable episode is an early gameplay vertical slice, not a finished production game.
+- The Listener uses lightweight steering and simple obstacle avoidance, not a baked navigation mesh; pathing through every room and door needs playtesting and refinement.
+- The generator objective is a three-breaker interaction sequence. Additional inventory, keycards, scripted story events, checkpoint/save flow, and final balancing remain to be built.
+- Foot IK, facial blendshapes, ragdoll, creature sound design, detailed jumpscares, and full narrative sequences are not implemented yet.
+- The station is still the validated blockout-quality environment. Snow particles, richer snow dressing, environmental storytelling, and door sound/animation polish remain.
+- The Linux GameCI workflow exports an Xcode project only. A signed IPA requires a separate macOS/Xcode build and Apple signing setup.
