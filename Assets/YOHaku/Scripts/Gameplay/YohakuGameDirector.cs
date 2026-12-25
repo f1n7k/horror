@@ -13,6 +13,11 @@ namespace Yohaku
         [SerializeField] private Transform player;
         [SerializeField] private TouchFirstPersonController movement;
         [SerializeField] private ColdAndHeartbeat survival;
+        private Camera playerCamera;
+        private Vector3 standingCameraPosition;
+        private Quaternion standingCameraRotation;
+        private float lossElapsed;
+        private bool standOverTriggered;
         private EpisodeStage stage = EpisodeStage.RestorePower;
         private string statusMessage = "The station is silent. Find the generator room.";
         private float statusUntil;
@@ -53,13 +58,43 @@ namespace Yohaku
             player = playerTransform;
             movement = playerMovement;
             survival = coldSystem;
+            playerCamera = playerTransform != null ? playerTransform.GetComponentInChildren<Camera>(true) : null;
         }
 
         private void Update()
         {
-            if (IsTerminal) return;
+            if (stage == EpisodeStage.Lost)
+            {
+                UpdateLossSequence();
+                return;
+            }
+            if (stage == EpisodeStage.Won) return;
+
             if (survival != null && survival.BodyTemperature <= criticalColdTemperature)
                 PlayerLost("Your body temperature has fallen too low.");
+        }
+
+        private void UpdateLossSequence()
+        {
+            lossElapsed += Time.unscaledDeltaTime;
+            const float collapseDuration = 1.15f;
+            float t = Mathf.Clamp01(lossElapsed / collapseDuration);
+            float eased = t * t * (3f - 2f * t);
+
+            if (playerCamera != null)
+            {
+                playerCamera.transform.localPosition = Vector3.Lerp(
+                    standingCameraPosition, new Vector3(0f, .27f, 0f), eased);
+                playerCamera.transform.localRotation = Quaternion.Slerp(
+                    standingCameraRotation, Quaternion.Euler(76f, 0f, 0f), eased);
+            }
+
+            if (!standOverTriggered && t >= 1f)
+            {
+                standOverTriggered = true;
+                if (listener != null)
+                    listener.PlayStandOver(playerCamera != null ? playerCamera.transform : null);
+            }
         }
 
         public bool ActivateBreaker(int index)
@@ -132,7 +167,13 @@ namespace Yohaku
             statusMessage = reason;
             statusUntil = float.PositiveInfinity;
             if (movement != null) movement.enabled = false;
-            if (listener != null) listener.PlayStandOver();
+            lossElapsed = 0f;
+            standOverTriggered = false;
+            if (playerCamera != null)
+            {
+                standingCameraPosition = playerCamera.transform.localPosition;
+                standingCameraRotation = playerCamera.transform.localRotation;
+            }
         }
 
         public void ShowStatus(string message, float seconds = 3.2f)
@@ -152,6 +193,7 @@ namespace Yohaku
         private void OnGUI()
         {
             if (!IsTerminal) return;
+            if (stage == EpisodeStage.Lost && lossElapsed < 1.45f) return;
 
             float w = Mathf.Min(460f, Screen.width - 36f);
             float h = 190f;
