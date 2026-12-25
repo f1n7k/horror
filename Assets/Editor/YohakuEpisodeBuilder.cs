@@ -85,7 +85,7 @@ public static class YohakuEpisodeBuilder
         if (listenerAI == null) listenerAI = listener.AddComponent<YohakuListenerAI>();
         listenerAI.Configure(player.transform, director);
         listenerAI.SetNavigation(CreateNavigationGraph());
-        batterySystem.Configure(flashlight, director);
+        batterySystem.Configure(flashlight, director, movement);
         director.Configure(listenerAI, player.transform, movement, survival, batterySystem);
 
         var interactor = player.GetComponent<YohakuPlayerInteractor>();
