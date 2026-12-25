@@ -16,9 +16,9 @@ The first editor launch imports the project. In the Unity menu choose:
 
 This creates `Assets/Scenes/YOHaku_Prototype.unity`, copies the currently tracked ambience audio into Resources, configures URP and sets the iOS player defaults.
 
-The first scene is a playable blockout used to verify touch movement, look, flashlight, cold exposure, heartbeat feedback and ambience transitions. It is not the final station art. The generated Claude station and Listener FBX assets will be integrated after their Blender scripts have been validated.
+The first scene is a playable blockout used to verify touch movement, look, flashlight, cold exposure, heartbeat feedback and ambience transitions. It is not the final station art. The Claude station and Listener have now been generated and their FBX round-trip reports checked. Their source FBX, Blend files, reports, and texture sets are tracked under `models_claudeSonnet5-5/`.
 
-## Controls
+## Import Claude models\n\nAfter the first scene has been generated and Unity has finished compiling editor scripts:\n\n1. Choose `YOHaku → 1. Import Claude Models And Textures`. This copies the generated FBX files and texture folders into `Assets/YOHaku/Station` and `Assets/YOHaku/Listener`.\n2. Choose `YOHaku → 2. Build Station Prefab`.\n3. Choose `YOHaku → 3. Build Listener Prefab And Animator`. This creates the Listener prefab and a Generic Animator Controller with the seven imported clips.\n4. Inspect both prefabs before replacing the prototype blockout in the playable scene. Keep the original `.blend` sources under `models_claudeSonnet5-5/`; they are not copied into Unity Assets.\n\nThe station importer creates collision proxies, non-shadowing point lights and LOD groups where the FBX provides LOD meshes. The Listener uses Generic rig import so the long-neck and extreme poses remain faithful.\n\n## Controls
 
 - Mobile: dynamic joystick on the left half; drag on the right half to look.
 - Sprint and flashlight buttons are on the right side.
