@@ -5,7 +5,7 @@ namespace Yohaku
 {
     public sealed class YohakuGameDirector : MonoBehaviour
     {
-        public enum EpisodeStage { RestorePower, ContactRadio, Escape, Won, Lost }
+        public enum EpisodeStage { RestorePower, StartGenerator, ContactRadio, Escape, Won, Lost }
 
         [SerializeField] private float criticalColdTemperature = 27.2f;
         private readonly bool[] breakers = new bool[3];
@@ -30,6 +30,8 @@ namespace Yohaku
                 {
                     case EpisodeStage.RestorePower:
                         return "OBJECTIVE  Restore power in the Generator room  (" + CountBreakers() + "/3)";
+                    case EpisodeStage.StartGenerator:
+                        return "OBJECTIVE  Start the diesel generator in the Generator room";
                     case EpisodeStage.ContactRadio:
                         return "OBJECTIVE  Send an emergency transmission from Operations";
                     case EpisodeStage.Escape:
@@ -78,10 +80,23 @@ namespace Yohaku
             ShowStatus("Breaker " + (index + 1) + " engaged. " + CountBreakers() + "/3");
             if (PowerRestored)
             {
-                stage = EpisodeStage.ContactRadio;
-                ShowStatus("Power restored. The Listener is moving. Find the radio in Operations.");
-                if (listener != null) listener.BeginStalking();
+                stage = EpisodeStage.StartGenerator;
+                ShowStatus("Breaker panel online. Start the diesel generator.");
+
             }
+            return true;
+        }
+
+        public bool ActivateGenerator()
+        {
+            if (stage != EpisodeStage.StartGenerator)
+            {
+                ShowStatus("Restore all three breakers before starting the generator.");
+                return false;
+            }
+            stage = EpisodeStage.ContactRadio;
+            ShowStatus("Generator running. The Listener is awake. Find the radio in Operations.");
+            if (listener != null) listener.BeginStalking();
             return true;
         }
 
@@ -89,7 +104,8 @@ namespace Yohaku
         {
             if (stage != EpisodeStage.ContactRadio)
             {
-                ShowStatus(PowerRestored ? "The radio is waiting for power." : "The radio has no power. Restore all three breakers first.");
+                ShowStatus(stage == EpisodeStage.Escape ? "The emergency transmission was already sent." :
+                    "The generator must be running before the radio can transmit.");
                 return false;
             }
 
