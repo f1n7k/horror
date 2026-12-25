@@ -14,7 +14,7 @@ namespace Yohaku
         [SerializeField] private TouchFirstPersonController movement;
         [SerializeField] private ColdAndHeartbeat survival;
         [SerializeField] private YohakuFlashlightBattery flashlightBattery;
-        private Camera playerCamera;
+        [SerializeField] private Camera playerCamera;
         private Vector3 standingCameraPosition;
         private Quaternion standingCameraRotation;
         private float lossElapsed;
