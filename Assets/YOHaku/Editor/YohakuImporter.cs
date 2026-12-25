@@ -227,6 +227,13 @@ public sealed class YohakuImporter : AssetPostprocessor
                 if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
                 interactable.Configure(YohakuInteractionKind.Radio, "SEND EMERGENCY TRANSMISSION");
             }
+            else if (name.StartsWith("Interact_Battery_", StringComparison.Ordinal))
+            {
+                EnsureInteractionCollider(target);
+                var interactable = target.GetComponent<YohakuInteractable>();
+                if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
+                interactable.Configure(YohakuInteractionKind.Battery, "COLLECT FLASHLIGHT BATTERY");
+            }
         }
     }
 
