@@ -1,0 +1,2 @@
+расхождение поз Blender/расчёт, м: Idle=0.0000, Stalk=0.0000, Walk=0.0000, Run=0.0000, Lunge=0.0000, Crawl=0.0000, StandOver=0.0000
+реимпорт FBX: ригов 1, костей 55, клипов 7: ['Listener_Rig|Listener_Rig|Crawl', 'Listener_Rig|Listener_Rig|Idle', 'Listener_Rig|Listener_Rig|Lunge', 'Listener_Rig|Listener_Rig|Run', 'Listener_Rig|Listener_Rig|Stalk', 'Listener_Rig|Listener_Rig|StandOver', 'Listener_Rig|Listener_Rig|Walk']
