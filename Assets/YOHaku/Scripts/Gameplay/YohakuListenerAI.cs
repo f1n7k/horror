@@ -15,8 +15,8 @@ namespace Yohaku
 
         private CharacterController character;
         private Animator animator;
-        private Transform player;
-        private YohakuGameDirector director;
+        [SerializeField] private Transform player;
+        [SerializeField] private YohakuGameDirector director;
         private BrainState state = BrainState.Dormant;
         private string currentAnimation = string.Empty;
         private Vector3 patrolAnchor;
