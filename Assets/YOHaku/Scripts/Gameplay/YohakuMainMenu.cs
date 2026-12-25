@@ -117,7 +117,7 @@ namespace Yohaku
                 GUI.Label(new Rect(panel.x + 20f, panel.y + 112f, panel.width - 40f, 30f),
                     "ПОЛЯРНАЯ СТАНЦИЯ", subtitle);
                 GUI.Label(new Rect(panel.x + 28f, panel.y + 151f, panel.width - 56f, 44f),
-                    "С заброшенной исследовательской станции\\nповторяется сигнал бедствия.", subtitle);
+                    "С заброшенной исследовательской станции\nповторяется сигнал бедствия.", subtitle);
 
                 Rect button = new Rect(panel.x + panel.width * .2f, panel.y + 218f,
                     panel.width * .6f, 44f);
@@ -154,7 +154,7 @@ namespace Yohaku
                 normal = { textColor = new Color(.82f, .91f, 1f) }
             };
             GUI.Label(new Rect(pausePanel.x + 20f, pausePanel.y + 20f,
-                pausePanel.width - 40f, 48f), "PAUSED", pauseTitle);
+                pausePanel.width - 40f, 48f), "ПАУЗА", pauseTitle);
 
             if (GUI.Button(new Rect(pausePanel.x + 55f, pausePanel.y + 91f,
                 pausePanel.width - 110f, 40f), "ПРОДОЛЖИТЬ"))
