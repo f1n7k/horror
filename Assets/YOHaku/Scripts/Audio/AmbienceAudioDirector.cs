@@ -50,11 +50,11 @@ namespace Yohaku
 
         private void Update()
         {
-            exterior.volume = Mathf.MoveTowards(exterior.volume, indoors ? 0.055f : 0.32f, Time.deltaTime * 0.12f);
-            ventilation.volume = Mathf.MoveTowards(ventilation.volume, indoors ? 0.24f : 0.035f, Time.deltaTime * 0.1f);
-            electrical.volume = Mathf.MoveTowards(electrical.volume, indoors ? 0.12f : 0.015f, Time.deltaTime * 0.08f);
-            coolingTicks.volume = Mathf.MoveTowards(coolingTicks.volume, indoors ? 0.085f : 0f, Time.deltaTime * 0.06f);
-            radioStatic.volume = Mathf.MoveTowards(radioStatic.volume, indoors ? 0.035f : 0f, Time.deltaTime * 0.04f);
+            exterior.volume = Mathf.MoveTowards(exterior.volume, indoors ? 0.018f : 0.32f, Time.deltaTime * 0.12f);
+            ventilation.volume = Mathf.MoveTowards(ventilation.volume, indoors ? 0.11f : 0.025f, Time.deltaTime * 0.1f);
+            electrical.volume = Mathf.MoveTowards(electrical.volume, indoors ? 0.075f : 0.012f, Time.deltaTime * 0.08f);
+            coolingTicks.volume = Mathf.MoveTowards(coolingTicks.volume, indoors ? 0.065f : 0f, Time.deltaTime * 0.06f);
+            radioStatic.volume = Mathf.MoveTowards(radioStatic.volume, indoors ? 0.022f : 0f, Time.deltaTime * 0.04f);
         }
 
         private void PlayAmbientDetail()
