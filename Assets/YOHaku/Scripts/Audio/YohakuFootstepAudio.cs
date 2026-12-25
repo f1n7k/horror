@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace Yohaku
 {
-    [RequireComponent(typeof(AudioSource))]
     [RequireComponent(typeof(CharacterController))]
     public sealed class YohakuFootstepAudio : MonoBehaviour
     {
@@ -20,7 +19,7 @@ namespace Yohaku
 
         private void Awake()
         {
-            source = GetComponent<AudioSource>();
+            source = gameObject.AddComponent<AudioSource>();
             character = GetComponent<CharacterController>();
             if (movement == null) movement = GetComponent<TouchFirstPersonController>();
 
