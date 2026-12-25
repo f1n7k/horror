@@ -94,7 +94,7 @@ namespace Yohaku
             {
                 DrawMenuBackground();
                 float panelWidth = Mathf.Min(520f, Screen.width - 40f);
-                float panelHeight = 330f;
+                float panelHeight = settingsOpen ? 590f : 390f;
                 Rect panel = new Rect((Screen.width - panelWidth) * .5f,
                     (Screen.height - panelHeight) * .5f, panelWidth, panelHeight);
                 GUI.Box(panel, string.Empty);
