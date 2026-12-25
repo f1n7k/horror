@@ -94,7 +94,7 @@ namespace Yohaku
             {
                 DrawMenuBackground();
                 float panelWidth = Mathf.Min(520f, Screen.width - 40f);
-                float panelHeight = settingsOpen ? 590f : 390f;
+                float panelHeight = settingsOpen ? 620f : 420f;
                 Rect panel = new Rect((Screen.width - panelWidth) * .5f,
                     (Screen.height - panelHeight) * .5f, panelWidth, panelHeight);
                 GUI.Box(panel, string.Empty);
@@ -125,9 +125,21 @@ namespace Yohaku
                 if (GUI.Button(new Rect(panel.x + panel.width * .2f, panel.y + 270f,
                     panel.width * .6f, 38f), "НАСТРОЙКИ")) settingsOpen = !settingsOpen;
                 if (settingsOpen) DrawSettings(panel, scale);
-                else GUI.Label(new Rect(panel.x + 18f, panel.y + 310f, panel.width - 36f, 34f),
-                    Application.isMobilePlatform ? "ЛЕВАЯ ЗОНА — ДВИЖЕНИЕ   ПРАВАЯ — ОБЗОР" :
-                    "WASD — ДВИЖЕНИЕ   МЫШЬ — ОБЗОР   E — ДЕЙСТВИЕ   F — ФОНАРЬ", subtitle);
+                else
+                {
+                    GUIStyle controls = new GUIStyle(subtitle)
+                    {
+                        fontSize = Mathf.RoundToInt(11f * scale),
+                        wordWrap = true,
+                        alignment = TextAnchor.MiddleCenter,
+                        clipping = TextClipping.Clip
+                    };
+                    string controlsText = Application.isMobilePlatform
+                        ? "ЛЕВАЯ ЗОНА — ДВИЖЕНИЕ\\nПРАВАЯ ЗОНА — ОБЗОР"
+                        : "WASD — ДВИЖЕНИЕ\\nМЫШЬ — ОБЗОР   E — ДЕЙСТВИЕ   F — ФОНАРЬ";
+                    GUI.Label(new Rect(panel.x + 18f, panel.y + 316f, panel.width - 36f, 76f),
+                        controlsText, controls);
+                }
                 return;
             }
 
@@ -170,7 +182,7 @@ namespace Yohaku
 
         private void DrawSettings(Rect panel, float scale)
         {
-            float x = panel.x + 28f, width = panel.width - 56f, y = panel.y + 310f;
+            float x = panel.x + 28f, width = panel.width - 56f, y = panel.y + 326f;
             GUIStyle label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(13f * scale), normal = { textColor = new Color(.82f, .9f, 1f) } };
             DrawSettingSlider("Чувствительность мыши", ref y, x, width, YohakuSettings.MouseSensitivity, .05f, 1f, v => YohakuSettings.MouseSensitivity = v, label);
             DrawSettingSlider("Общая громкость", ref y, x, width, YohakuSettings.MasterVolume, 0f, 1f, v => YohakuSettings.MasterVolume = v, label);
