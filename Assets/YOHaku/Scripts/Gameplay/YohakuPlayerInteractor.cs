@@ -6,7 +6,7 @@ namespace Yohaku
     {
         [SerializeField] private Camera viewCamera;
         [SerializeField] private YohakuGameDirector director;
-        [SerializeField] private float interactionDistance = 2.8f;
+        [SerializeField] private float interactionDistance = 4.0f;
         private YohakuInteractable currentTarget;
 
         public void Configure(Camera cameraReference, YohakuGameDirector gameDirector)
@@ -28,11 +28,11 @@ namespace Yohaku
                 !director.IsStarted || director.IsTerminal) return;
 
             Ray ray = viewCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
-            if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance,
+            if (Physics.SphereCast(ray, .16f, out RaycastHit hit, interactionDistance,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
-                var target = hit.collider.GetComponentInParent<YohakuInteractable>();
-                if (target != null && target.IsAvailable) currentTarget = target;
+                currentTarget = hit.collider.GetComponentInParent<YohakuInteractable>();
+                if (currentTarget != null && !currentTarget.IsAvailable) currentTarget = null;
             }
 
 #if UNITY_EDITOR || UNITY_STANDALONE
