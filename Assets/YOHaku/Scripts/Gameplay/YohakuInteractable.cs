@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Yohaku
 {
-    public enum YohakuInteractionKind { Door, Breaker, Radio }
+    public enum YohakuInteractionKind { Door, Breaker, Generator, Radio }
 
     public sealed class YohakuInteractable : MonoBehaviour
     {
@@ -11,9 +11,24 @@ namespace Yohaku
         [SerializeField] private int breakerIndex = -1;
         [SerializeField] private YohakuDoor door;
         private bool used;
+        private Quaternion restRotation;
+        private Quaternion engagedRotation;
 
         public string Prompt => used ? string.Empty : prompt;
         public bool IsAvailable => !used && isActiveAndEnabled;
+
+        private void Awake()
+        {
+            restRotation = transform.localRotation;
+            engagedRotation = restRotation * Quaternion.Euler(-38f, 0f, 0f);
+        }
+
+        private void Update()
+        {
+            if (kind == YohakuInteractionKind.Breaker && used)
+                transform.localRotation = Quaternion.Slerp(transform.localRotation, engagedRotation,
+                    1f - Mathf.Exp(-10f * Time.deltaTime));
+        }
 
         public void Configure(YohakuInteractionKind interactionKind, string interactionPrompt,
             int index = -1, YohakuDoor doorMechanism = null)
@@ -37,6 +52,9 @@ namespace Yohaku
                     break;
                 case YohakuInteractionKind.Breaker:
                     succeeded = director.ActivateBreaker(breakerIndex);
+                    break;
+                case YohakuInteractionKind.Generator:
+                    succeeded = director.ActivateGenerator();
                     break;
                 case YohakuInteractionKind.Radio:
                     succeeded = director.ActivateRadio();
