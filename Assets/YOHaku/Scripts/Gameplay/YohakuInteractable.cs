@@ -64,7 +64,9 @@ namespace Yohaku
                     break;
             }
 
-            if (succeeded && kind != YohakuInteractionKind.Door)
+            if (succeeded && kind == YohakuInteractionKind.Battery)
+                Destroy(gameObject);
+            else if (succeeded && kind != YohakuInteractionKind.Door)
                 used = true;
             return succeeded;
         }
