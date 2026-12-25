@@ -13,6 +13,7 @@ namespace Yohaku
 
         private bool started;
         private bool paused;
+        private bool settingsOpen;
 
         public void Configure(YohakuGameDirector gameDirector,
             TouchFirstPersonController playerMovement,
@@ -114,20 +115,19 @@ namespace Yohaku
                     normal = { textColor = new Color(.65f, .77f, .88f) }
                 };
                 GUI.Label(new Rect(panel.x + 20f, panel.y + 112f, panel.width - 40f, 30f),
-                    "THE POLAR STATION", subtitle);
+                    "ПОЛЯРНАЯ СТАНЦИЯ", subtitle);
                 GUI.Label(new Rect(panel.x + 28f, panel.y + 151f, panel.width - 56f, 44f),
-                    "A distress signal is repeating from an abandoned research facility.", subtitle);
+                    "С заброшенной исследовательской станции\\nповторяется сигнал бедствия.", subtitle);
 
-                Rect button = new Rect(panel.x + panel.width * .2f, panel.y + 220f,
-                    panel.width * .6f, 48f);
-                if (GUI.Button(button, "BEGIN EXPEDITION"))
-                    BeginEpisode();
-
-                GUI.Label(new Rect(panel.x + 20f, panel.y + 281f, panel.width - 40f, 26f),
-                    Application.isMobilePlatform
-                        ? "LEFT: MOVE     RIGHT: LOOK     INTERACT: USE"
-                        : "WASD: MOVE     RMB: LOOK     E: INTERACT     F: LIGHT",
-                    subtitle);
+                Rect button = new Rect(panel.x + panel.width * .2f, panel.y + 218f,
+                    panel.width * .6f, 44f);
+                if (GUI.Button(button, "НАЧАТЬ ЭКСПЕДИЦИЮ")) BeginEpisode();
+                if (GUI.Button(new Rect(panel.x + panel.width * .2f, panel.y + 270f,
+                    panel.width * .6f, 38f), "НАСТРОЙКИ")) settingsOpen = !settingsOpen;
+                if (settingsOpen) DrawSettings(panel, scale);
+                else GUI.Label(new Rect(panel.x + 18f, panel.y + 310f, panel.width - 36f, 34f),
+                    Application.isMobilePlatform ? "ЛЕВАЯ ЗОНА — ДВИЖЕНИЕ   ПРАВАЯ — ОБЗОР" :
+                    "WASD — ДВИЖЕНИЕ   МЫШЬ — ОБЗОР   E — ДЕЙСТВИЕ   F — ФОНАРЬ", subtitle);
                 return;
             }
 
@@ -157,13 +157,31 @@ namespace Yohaku
                 pausePanel.width - 40f, 48f), "PAUSED", pauseTitle);
 
             if (GUI.Button(new Rect(pausePanel.x + 55f, pausePanel.y + 91f,
-                pausePanel.width - 110f, 40f), "RESUME"))
+                pausePanel.width - 110f, 40f), "ПРОДОЛЖИТЬ"))
                 SetPaused(false);
             if (GUI.Button(new Rect(pausePanel.x + 55f, pausePanel.y + 143f,
-                pausePanel.width - 110f, 40f), "RESTART"))
+                pausePanel.width - 110f, 40f), "НАЧАТЬ ЗАНОВО"))
                 RestartEpisode();
         }
 
+        private void DrawSettings(Rect panel, float scale)
+        {
+            float x = panel.x + 28f, width = panel.width - 56f, y = panel.y + 310f;
+            GUIStyle label = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(13f * scale), normal = { textColor = new Color(.82f, .9f, 1f) } };
+            DrawSettingSlider("Чувствительность мыши", ref y, x, width, YohakuSettings.MouseSensitivity, .05f, 1f, v => YohakuSettings.MouseSensitivity = v, label);
+            DrawSettingSlider("Общая громкость", ref y, x, width, YohakuSettings.MasterVolume, 0f, 1f, v => YohakuSettings.MasterVolume = v, label);
+            DrawSettingSlider("Музыка", ref y, x, width, YohakuSettings.MusicVolume, 0f, 1f, v => YohakuSettings.MusicVolume = v, label);
+            DrawSettingSlider("Окружение", ref y, x, width, YohakuSettings.AmbienceVolume, 0f, 1f, v => YohakuSettings.AmbienceVolume = v, label);
+            DrawSettingSlider("Шаги и действия", ref y, x, width, YohakuSettings.SfxVolume, 0f, 1f, v => YohakuSettings.SfxVolume = v, label);
+            if (GUI.Button(new Rect(x, y + 3f, width, 34f), "ГОТОВО")) settingsOpen = false;
+        }
+        private static void DrawSettingSlider(string caption, ref float y, float x, float width, float value, float min, float max, System.Action<float> setter, GUIStyle style)
+        {
+            GUI.Label(new Rect(x, y, width, 22f), caption + "  " + Mathf.RoundToInt(value * 100f) + "%", style);
+            float next = GUI.HorizontalSlider(new Rect(x, y + 22f, width, 18f), value, min, max);
+            if (!Mathf.Approximately(next, value)) setter(next);
+            y += 43f;
+        }
         private static void DrawMenuBackground()
         {
             Color old = GUI.color;
