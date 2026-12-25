@@ -55,9 +55,17 @@ public static class YohakuBootstrap
     private static void CopyDirectoryIfPresent(string source, string destination)
     {
         if (!Directory.Exists(source)) return;
-        if (Directory.Exists(destination)) Directory.Delete(destination, true);
-        Directory.CreateDirectory(Path.GetDirectoryName(destination) ?? "Assets");
-        FileUtil.CopyFileOrDirectory(source, destination);
+
+        Directory.CreateDirectory(destination);
+        foreach (string sourceFile in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            string relativePath = sourceFile.Substring(source.Length)
+                .TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string destinationFile = Path.Combine(destination, relativePath);
+            string destinationFolder = Path.GetDirectoryName(destinationFile);
+            if (!string.IsNullOrEmpty(destinationFolder)) Directory.CreateDirectory(destinationFolder);
+            File.Copy(sourceFile, destinationFile, true);
+        }
     }
 
     private static void ConfigureRendering()
