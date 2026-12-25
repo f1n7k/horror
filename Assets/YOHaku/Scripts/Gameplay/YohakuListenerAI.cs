@@ -11,6 +11,7 @@ namespace Yohaku
         [SerializeField] private float stalkSpeed = .55f;
         [SerializeField] private float walkSpeed = 1.45f;
         [SerializeField] private float runSpeed = 3.25f;
+        [SerializeField] private float crawlSpeed = .55f;
         [SerializeField] private float detectionRange = 10f;
         [SerializeField] private float attackRange = 1.55f;
 
@@ -82,6 +83,7 @@ namespace Yohaku
             if (state == BrainState.Attacking)
             {
                 attackClock -= Time.deltaTime;
+                character.SimpleMove(transform.forward * .75f);
                 if (attackClock <= 0f && !caughtPlayer)
                 {
                     if (distance <= 2.4f && visible)
@@ -94,7 +96,7 @@ namespace Yohaku
                     else
                     {
                         state = BrainState.Hunting;
-                        Play("Run", .18f);
+                        Play("Run", .18f, runSpeed / 5f);
                     }
                 }
                 return;
@@ -121,18 +123,18 @@ namespace Yohaku
             float speed;
             if (!visible && distance < 6.5f)
             {
-                speed = walkSpeed * .75f;
-                Play("Crawl", .32f);
+                speed = crawlSpeed;
+                Play("Crawl", .32f, crawlSpeed / .5f);
             }
             else if (distance > 6f)
             {
                 speed = runSpeed;
-                Play("Run", .22f);
+                Play("Run", .22f, runSpeed / 5f);
             }
             else
             {
                 speed = walkSpeed;
-                Play("Walk", .28f);
+                Play("Walk", .28f, walkSpeed / .9f);
             }
 
             if (direction.sqrMagnitude > .01f)
@@ -150,7 +152,7 @@ namespace Yohaku
             {
                 state = BrainState.Stalking;
                 patrolAnchor = transform.position;
-                Play("Stalk", .3f);
+                Play("Stalk", .3f, stalkSpeed / .4f);
             }
         }
 
@@ -158,7 +160,7 @@ namespace Yohaku
         {
             if (state == BrainState.Ending) return;
             state = BrainState.Hunting;
-            Play("Run", .25f);
+            Play("Run", .25f, runSpeed / 5f);
         }
 
         public void PlayStandOver()
@@ -188,7 +190,7 @@ namespace Yohaku
                     transform.rotation = Quaternion.Slerp(transform.rotation,
                         Quaternion.LookRotation(direction), 1f - Mathf.Exp(-4f * Time.deltaTime));
                     character.SimpleMove(direction * stalkSpeed);
-                    Play("Stalk", .3f);
+                    Play("Stalk", .3f, stalkSpeed / .4f);
                     return;
                 }
             }
@@ -323,9 +325,11 @@ namespace Yohaku
             return true;
         }
 
-        private void Play(string animation, float fade)
+        private void Play(string animation, float fade, float playbackSpeed = 1f)
         {
-            if (animator == null || currentAnimation == animation) return;
+            if (animator == null) return;
+            animator.speed = playbackSpeed;
+            if (currentAnimation == animation) return;
             animator.CrossFadeInFixedTime(animation, fade, 0);
             currentAnimation = animation;
         }
