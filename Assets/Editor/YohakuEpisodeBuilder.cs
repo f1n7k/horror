@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -70,6 +71,7 @@ public static class YohakuEpisodeBuilder
         var listenerAI = listener.GetComponent<YohakuListenerAI>();
         if (listenerAI == null) listenerAI = listener.AddComponent<YohakuListenerAI>();
         listenerAI.Configure(player.transform, director);
+        listenerAI.SetNavigation(CreateNavigationGraph());
         director.Configure(listenerAI, player.transform, movement, survival);
 
         var interactor = player.GetComponent<YohakuPlayerInteractor>();
@@ -91,6 +93,82 @@ public static class YohakuEpisodeBuilder
         EditorUtility.DisplayDialog("YŌHAKU", "Playable episode assembled.\n\n1. Engage all three breakers in Generator.\n2. Use the radio in Operations.\n3. Escape outside while avoiding the Listener.\n\nDesktop: WASD + right mouse button + E. Mobile: left joystick + right-side look + INTERACT.", "Let's play");
     }
 
+    private static YohakuWaypointNode[] CreateNavigationGraph()
+    {
+        var root = new GameObject("Listener_Navigation");
+        var nodes = new Dictionary<string, YohakuWaypointNode>();
+
+        void Add(string id, Vector3 position)
+        {
+            var point = new GameObject("NAV_" + id);
+            point.transform.SetParent(root.transform, false);
+            point.transform.position = position;
+            nodes.Add(id, point.AddComponent<YohakuWaypointNode>());
+        }
+
+        void Link(string a, string b)
+        {
+            nodes[a].Connect(nodes[b]);
+            nodes[b].Connect(nodes[a]);
+        }
+
+        Add("Generator_Room", new Vector3(-14f, 0f, 23f));
+        Add("Generator_Door_Inside", new Vector3(-14f, 0f, 16.4f));
+        Add("Generator_Door_Hall", new Vector3(-14f, 0f, 13.5f));
+        Add("Corridor_West", new Vector3(-10f, 0f, 13.5f));
+        Add("Corridor_Center", new Vector3(0f, 0f, 13.5f));
+        Add("Corridor_East", new Vector3(10f, 0f, 13.5f));
+
+        Add("Operator_Door_Hall", new Vector3(-4f, 0f, 13.5f));
+        Add("Operator_Door_Inside", new Vector3(-4f, 0f, 16.5f));
+        Add("Operator_Room", new Vector3(-5.6f, 0f, 23f));
+
+        Add("Storage_Door_Hall", new Vector3(15f, 0f, 13.5f));
+        Add("Storage_Door_Inside", new Vector3(15f, 0f, 16.5f));
+        Add("Storage_Room", new Vector3(15f, 0f, 23f));
+
+        Add("Medical_Door_Hall", new Vector3(-15f, 0f, 12.8f));
+        Add("Medical_Door_Inside", new Vector3(-15f, 0f, 10.8f));
+        Add("Medical_Room", new Vector3(-15f, 0f, 6f));
+        Add("Research_Door_Hall", new Vector3(15f, 0f, 12.8f));
+        Add("Research_Door_Inside", new Vector3(15f, 0f, 10.8f));
+        Add("Research_Room", new Vector3(15f, 0f, 6f));
+
+        Add("Lobby", new Vector3(0f, 0f, 8.5f));
+        Add("Airlock_Inner", new Vector3(0f, 0f, 4.7f));
+        Add("Airlock_Outer", new Vector3(0f, 0f, .8f));
+        Add("Exterior", new Vector3(0f, -.9f, -4f));
+
+        Link("Generator_Room", "Generator_Door_Inside");
+        Link("Generator_Door_Inside", "Generator_Door_Hall");
+        Link("Generator_Door_Hall", "Corridor_West");
+        Link("Corridor_West", "Corridor_Center");
+        Link("Corridor_Center", "Corridor_East");
+
+        Link("Corridor_West", "Operator_Door_Hall");
+        Link("Operator_Door_Hall", "Operator_Door_Inside");
+        Link("Operator_Door_Inside", "Operator_Room");
+
+        Link("Corridor_East", "Storage_Door_Hall");
+        Link("Storage_Door_Hall", "Storage_Door_Inside");
+        Link("Storage_Door_Inside", "Storage_Room");
+
+        Link("Corridor_West", "Medical_Door_Hall");
+        Link("Medical_Door_Hall", "Medical_Door_Inside");
+        Link("Medical_Door_Inside", "Medical_Room");
+
+        Link("Corridor_East", "Research_Door_Hall");
+        Link("Research_Door_Hall", "Research_Door_Inside");
+        Link("Research_Door_Inside", "Research_Room");
+
+        Link("Corridor_Center", "Lobby");
+        Link("Lobby", "Airlock_Inner");
+        Link("Airlock_Inner", "Airlock_Outer");
+        Link("Airlock_Outer", "Exterior");
+
+        return nodes.Values.ToArray();
+    }
+
     private static void RemoveOldPrototypeObjects(Scene scene)
     {
         foreach (var root in scene.GetRootGameObjects())
@@ -107,7 +185,8 @@ public static class YohakuEpisodeBuilder
                 name == "YOHaku_Listener" ||
                 name == "YOHaku_Listener_Runtime" ||
                 name == "YOHaku_GameDirector" ||
-                name == "Episode_Exit_Zone";
+                name == "Episode_Exit_Zone" ||
+                name == "Listener_Navigation";
 
             if (oldBlockout) UnityEngine.Object.DestroyImmediate(root);
         }
