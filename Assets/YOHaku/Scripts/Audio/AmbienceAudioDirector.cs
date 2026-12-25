@@ -12,6 +12,7 @@ namespace Yohaku
         private AudioSource details;
         private bool indoors;
         private bool menuMode;
+        private float masterBase = 1f;
 
         private void Awake()
         {
@@ -51,11 +52,11 @@ namespace Yohaku
 
         private void Update()
         {
-            exterior.volume = Mathf.MoveTowards(exterior.volume, menuMode ? 0.07f : (indoors ? 0.018f : 0.32f), Time.deltaTime * 0.12f);
-            ventilation.volume = Mathf.MoveTowards(ventilation.volume, menuMode ? 0f : (indoors ? 0.11f : 0.025f), Time.deltaTime * 0.1f);
-            electrical.volume = Mathf.MoveTowards(electrical.volume, menuMode ? 0f : (indoors ? 0.075f : 0.012f), Time.deltaTime * 0.08f);
-            coolingTicks.volume = Mathf.MoveTowards(coolingTicks.volume, menuMode ? 0f : (indoors ? 0.065f : 0f), Time.deltaTime * 0.06f);
-            radioStatic.volume = Mathf.MoveTowards(radioStatic.volume, menuMode ? 0f : (indoors ? 0.022f : 0f), Time.deltaTime * 0.04f);
+            exterior.volume = Mathf.MoveTowards(exterior.volume, (menuMode ? 0.07f : (indoors ? 0.018f : 0.32f)) * YohakuSettings.AmbienceVolume, Time.deltaTime * 0.12f);
+            ventilation.volume = Mathf.MoveTowards(ventilation.volume, (menuMode ? 0f : (indoors ? 0.11f : 0.025f)) * YohakuSettings.AmbienceVolume, Time.deltaTime * 0.1f);
+            electrical.volume = Mathf.MoveTowards(electrical.volume, (menuMode ? 0f : (indoors ? 0.075f : 0.012f)) * YohakuSettings.AmbienceVolume, Time.deltaTime * 0.08f);
+            coolingTicks.volume = Mathf.MoveTowards(coolingTicks.volume, (menuMode ? 0f : (indoors ? 0.065f : 0f)) * YohakuSettings.AmbienceVolume, Time.deltaTime * 0.06f);
+            radioStatic.volume = Mathf.MoveTowards(radioStatic.volume, (menuMode ? 0f : (indoors ? 0.022f : 0f)) * YohakuSettings.AmbienceVolume, Time.deltaTime * 0.04f);
         }
 
         private void PlayAmbientDetail()
@@ -65,7 +66,7 @@ namespace Yohaku
                 ? new[] { "AMB_Interior_DistantNoise", "AMB_Interior_DistantNoise", "AMB_Exterior_Metal_Creak" }
                 : new[] { "AMB_Exterior_Metal_Creak", "AMB_Exterior_DistantImpact", "AMB_Interior_DistantNoise" };
             AudioClip clip = Load(keys[Random.Range(0, keys.Length)]);
-            if (clip != null) details.PlayOneShot(clip);
+            if (clip != null) details.PlayOneShot(clip, YohakuSettings.AmbienceVolume);
         }
 
         public void SetIndoors(bool value) => indoors = value;
