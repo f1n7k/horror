@@ -60,7 +60,7 @@ public sealed class YohakuImporter : AssetPostprocessor
     }
 
     [MenuItem("YOHaku/1. Import Claude Models And Textures")]
-    private static void ImportClaudeModels()
+    public static void ImportClaudeModels()
     {
         CopyModelSet("Station", "YOHaku_Station_Blockout.fbx");
         CopyModelSet("Listener", "YOHaku_Listener.fbx");
@@ -231,7 +231,7 @@ public sealed class YohakuImporter : AssetPostprocessor
     }
 
     [MenuItem("YOHaku/2. Build Station Prefab")]
-    private static void BuildStation()
+    public static void BuildStation()
     {
         const string directory = Root + "/Station";
         string modelPath = directory + "/YOHaku_Station_Blockout.fbx";
@@ -323,7 +323,7 @@ public sealed class YohakuImporter : AssetPostprocessor
     }
 
     [MenuItem("YOHaku/3. Build Listener Prefab And Animator")]
-    private static void BuildListener()
+    public static void BuildListener()
     {
         const string directory = Root + "/Listener";
         string modelPath = directory + "/YOHaku_Listener.fbx";
