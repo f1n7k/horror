@@ -89,11 +89,11 @@ namespace Yohaku
 
     public sealed class YohakuDoor : MonoBehaviour
     {
-        [SerializeField] private float openAngle = 105f;
+        [SerializeField] private float slideDistance = 1.65f;
         [SerializeField] private float animationSpeed = 3.2f;
         [SerializeField] private bool locked;
-        private Quaternion closedRotation;
-        private Quaternion openRotation;
+        private Vector3 closedPosition;
+        private Vector3 openPosition;
         private bool isOpen;
         private bool initialized;
 
@@ -107,16 +107,17 @@ namespace Yohaku
         private void Initialize()
         {
             if (initialized) return;
-            closedRotation = transform.localRotation;
-            openRotation = closedRotation * Quaternion.Euler(0f, openAngle, 0f);
+            closedPosition = transform.localPosition;
+            // Station doors are sliding panels: they retract to the character's left.
+            openPosition = closedPosition + Vector3.left * slideDistance;
             initialized = true;
         }
 
         private void Update()
         {
             if (!initialized) Initialize();
-            Quaternion target = isOpen ? openRotation : closedRotation;
-            transform.localRotation = Quaternion.Slerp(transform.localRotation, target,
+            Vector3 target = isOpen ? openPosition : closedPosition;
+            transform.localPosition = Vector3.Lerp(transform.localPosition, target,
                 1f - Mathf.Exp(-animationSpeed * Time.deltaTime));
         }
 
