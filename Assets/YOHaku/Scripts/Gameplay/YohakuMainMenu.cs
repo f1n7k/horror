@@ -142,7 +142,7 @@ namespace Yohaku
 
             DrawMenuBackground();
             float w = Mathf.Min(380f, Screen.width - 40f);
-            float h = 220f;
+            float h = settingsOpen ? 590f : 280f;
             Rect pausePanel = new Rect((Screen.width - w) * .5f,
                 (Screen.height - h) * .5f, w, h);
             GUI.Box(pausePanel, string.Empty);
@@ -162,6 +162,10 @@ namespace Yohaku
             if (GUI.Button(new Rect(pausePanel.x + 55f, pausePanel.y + 143f,
                 pausePanel.width - 110f, 40f), "НАЧАТЬ ЗАНОВО"))
                 RestartEpisode();
+            if (GUI.Button(new Rect(pausePanel.x + 55f, pausePanel.y + 195f,
+                pausePanel.width - 110f, 38f), "НАСТРОЙКИ"))
+                settingsOpen = !settingsOpen;
+            if (settingsOpen) DrawSettings(pausePanel, scale);
         }
 
         private void DrawSettings(Rect panel, float scale)
