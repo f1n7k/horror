@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Yohaku
 {
-    public enum YohakuInteractionKind { Door, Breaker, Generator, Radio }
+    public enum YohakuInteractionKind { Door, Breaker, Generator, Radio, Battery }
 
     public sealed class YohakuInteractable : MonoBehaviour
     {
@@ -58,6 +58,9 @@ namespace Yohaku
                     break;
                 case YohakuInteractionKind.Radio:
                     succeeded = director.ActivateRadio();
+                    break;
+                case YohakuInteractionKind.Battery:
+                    succeeded = director.PickupFlashlightBattery();
                     break;
             }
 
