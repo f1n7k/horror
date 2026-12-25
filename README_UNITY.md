@@ -55,7 +55,7 @@ The Linux GameCI job exports an Xcode project, not a signed IPA. Xcode compilati
 ## Current limitations
 
 - The playable episode is an early gameplay vertical slice, not a finished production game.
-- The Listener uses lightweight steering and simple obstacle avoidance, not a baked navigation mesh; pathing through every room and door needs playtesting and refinement.
+- The Listener uses a room-linked waypoint graph, local steering, and automatic door opening rather than a baked navigation mesh; pathing through every room still needs playtesting and refinement.
 - The generator objective is a three-breaker interaction sequence. Additional inventory, keycards, scripted story events, checkpoint/save flow, and final balancing remain to be built.
 - Foot IK, facial blendshapes, ragdoll, creature sound design, detailed jumpscares, and full narrative sequences are not implemented yet.
 - The station is still the validated blockout-quality environment. Snow particles, richer snow dressing, environmental storytelling, and door sound/animation polish remain.
