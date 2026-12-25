@@ -16,7 +16,17 @@ public static class YohakuEpisodeBuilder
     [MenuItem("YOHaku/4. Assemble Playable Episode")]
     public static void AssemblePlayableEpisode()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        AssemblePlayableEpisodeCore(true);
+    }
+
+    public static void AssemblePlayableEpisodeForBuild()
+    {
+        AssemblePlayableEpisodeCore(false);
+    }
+
+    private static void AssemblePlayableEpisodeCore(bool interactive)
+    {
+        if (interactive && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
         var stationPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(StationPrefabPath);
         var listenerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ListenerPrefabPath);
@@ -97,7 +107,8 @@ public static class YohakuEpisodeBuilder
         AssetDatabase.SaveAssets();
 
         Debug.Log("YŌHAKU playable episode assembled. Start Play Mode: engage three generator breakers, start the diesel generator, transmit from Operations, then escape outside.");
-        EditorUtility.DisplayDialog("YŌHAKU", "Playable episode assembled.\n\n1. Engage all three breakers in Generator.\n2. Start the diesel generator.\n3. Send an emergency transmission from Operations.\n4. Escape outside while avoiding the Listener.\n\nDesktop: WASD + right mouse button + E. Mobile: left joystick + right-side look + INTERACT.", "Let's play");
+        if (interactive)
+            EditorUtility.DisplayDialog("YŌHAKU", "Playable episode assembled.\n\n1. Engage all three breakers in Generator.\n2. Start the diesel generator.\n3. Send an emergency transmission from Operations.\n4. Escape outside while avoiding the Listener.\n\nDesktop: WASD + right mouse button + E. Mobile: left joystick + right-side look + INTERACT.", "Let's play");
     }
 
     private static YohakuWaypointNode[] CreateNavigationGraph()
