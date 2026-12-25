@@ -74,6 +74,7 @@ namespace Yohaku
             if (!started) return;
             paused = value;
             Time.timeScale = paused ? 0f : 1f;
+            if (movement != null) movement.enabled = !paused;
             Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = paused;
         }
