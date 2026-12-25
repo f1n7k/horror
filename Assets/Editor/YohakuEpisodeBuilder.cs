@@ -61,6 +61,9 @@ public static class YohakuEpisodeBuilder
         if (survival == null) survival = player.AddComponent<ColdAndHeartbeat>();
         var viewCamera = player.GetComponentInChildren<Camera>(true);
         if (viewCamera == null) throw new InvalidOperationException("PlayerCamera was not found under Player.");
+        var flashlight = viewCamera.GetComponentInChildren<Light>(true);
+        var batterySystem = player.GetComponent<YohakuFlashlightBattery>();
+        if (batterySystem == null) batterySystem = player.AddComponent<YohakuFlashlightBattery>();
 
         var directorObject = new GameObject("YOHaku_GameDirector");
         var director = directorObject.AddComponent<YohakuGameDirector>();
@@ -82,7 +85,8 @@ public static class YohakuEpisodeBuilder
         if (listenerAI == null) listenerAI = listener.AddComponent<YohakuListenerAI>();
         listenerAI.Configure(player.transform, director);
         listenerAI.SetNavigation(CreateNavigationGraph());
-        director.Configure(listenerAI, player.transform, movement, survival);
+        batterySystem.Configure(flashlight, director);
+        director.Configure(listenerAI, player.transform, movement, survival, batterySystem);
 
         var interactor = player.GetComponent<YohakuPlayerInteractor>();
         if (interactor == null) interactor = player.AddComponent<YohakuPlayerInteractor>();
