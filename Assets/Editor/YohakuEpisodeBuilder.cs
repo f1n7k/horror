@@ -89,8 +89,8 @@ public static class YohakuEpisodeBuilder
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
 
-        Debug.Log("YŌHAKU playable episode assembled. Start Play Mode: engage three generator breakers, transmit from the Operations radio, then escape outside.");
-        EditorUtility.DisplayDialog("YŌHAKU", "Playable episode assembled.\n\n1. Engage all three breakers in Generator.\n2. Use the radio in Operations.\n3. Escape outside while avoiding the Listener.\n\nDesktop: WASD + right mouse button + E. Mobile: left joystick + right-side look + INTERACT.", "Let's play");
+        Debug.Log("YŌHAKU playable episode assembled. Start Play Mode: engage three generator breakers, start the diesel generator, transmit from Operations, then escape outside.");
+        EditorUtility.DisplayDialog("YŌHAKU", "Playable episode assembled.\n\n1. Engage all three breakers in Generator.\n2. Start the diesel generator.\n3. Send an emergency transmission from Operations.\n4. Escape outside while avoiding the Listener.\n\nDesktop: WASD + right mouse button + E. Mobile: left joystick + right-side look + INTERACT.", "Let's play");
     }
 
     private static YohakuWaypointNode[] CreateNavigationGraph()
