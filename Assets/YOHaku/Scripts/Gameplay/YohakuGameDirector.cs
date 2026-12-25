@@ -13,6 +13,7 @@ namespace Yohaku
         [SerializeField] private Transform player;
         [SerializeField] private TouchFirstPersonController movement;
         [SerializeField] private ColdAndHeartbeat survival;
+        [SerializeField] private YohakuFlashlightBattery flashlightBattery;
         private Camera playerCamera;
         private Vector3 standingCameraPosition;
         private Quaternion standingCameraRotation;
@@ -54,12 +55,14 @@ namespace Yohaku
         public string StatusMessage => Time.time < statusUntil ? statusMessage : string.Empty;
 
         public void Configure(YohakuListenerAI creature, Transform playerTransform,
-            TouchFirstPersonController playerMovement, ColdAndHeartbeat coldSystem)
+            TouchFirstPersonController playerMovement, ColdAndHeartbeat coldSystem,
+            YohakuFlashlightBattery batterySystem)
         {
             listener = creature;
             player = playerTransform;
             movement = playerMovement;
             survival = coldSystem;
+            flashlightBattery = batterySystem;
             playerCamera = playerTransform != null ? playerTransform.GetComponentInChildren<Camera>(true) : null;
         }
 
@@ -141,6 +144,18 @@ namespace Yohaku
             stage = EpisodeStage.ContactRadio;
             ShowStatus("Generator running. The Listener is awake. Find the radio in Operations.");
             if (listener != null) listener.BeginStalking();
+            return true;
+        }
+
+        public bool PickupFlashlightBattery()
+        {
+            if (!episodeStarted || IsTerminal || flashlightBattery == null) return false;
+            if (!flashlightBattery.AddCharge(35f))
+            {
+                ShowStatus("Flashlight battery is already full.");
+                return false;
+            }
+            ShowStatus("Spare battery collected. Flashlight charge restored.");
             return true;
         }
 
