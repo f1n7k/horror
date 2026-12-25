@@ -25,20 +25,20 @@ After the first scene has been generated and Unity has finished compiling editor
 1. Choose `YOHaku → 1. Import Claude Models And Textures`. This copies the generated FBX files and texture folders into `Assets/YOHaku/Station` and `Assets/YOHaku/Listener`.
 2. Choose `YOHaku → 2. Build Station Prefab`.
 3. Choose `YOHaku → 3. Build Listener Prefab And Animator`. This creates the Listener prefab and a Generic Animator Controller with the seven imported clips.
-4. Choose `YOHaku → 4. Assemble Playable Episode`. This replaces the temporary blockout roots with the Claude station prefab, places the player and Listener at the FBX spawn markers, and wires the gameplay systems.
+4. Choose `YOHaku → 4. Assemble Playable Episode`. This replaces the temporary blockout roots with the Claude station prefab, places the player and Listener at the FBX spawn markers, wires the gameplay systems, and adds the title/pause menu.
 5. Keep the original `.blend` sources under `models_claudeSonnet5-5/`; they are not copied into Unity Assets.
 
 The station importer creates collision proxies, doors with smooth hinge rotation, breaker/radio interaction targets, point lights and LOD groups where the FBX provides LOD meshes. The Listener uses Generic rig import so the long-neck and extreme poses remain faithful. Its runtime brain crossfades among Idle, Stalk, Walk, Run, Crawl, Lunge and StandOver. The first playable episode objective is: engage three generator breakers, start the diesel generator, send an emergency radio transmission from Operations, then escape outside. The creature becomes active after power is restored and hunts after the radio transmission.
 
 ## Controls
 
-- Mobile: dynamic joystick on the left half; drag on the right half to look.
-- Sprint and flashlight buttons are on the right side.
-- Editor: WASD, hold right mouse button to look, Left Shift to sprint, F to toggle flashlight.
+- Start at the YŌHAKU title screen with **Begin Expedition**. Desktop pause: Escape; mobile pause: the `Ⅱ` button.
+- Mobile: dynamic joystick on the left half; drag on the right half to look. Sprint, flashlight, pause, and contextual INTERACT controls are on screen.
+- Editor: WASD, hold right mouse button to look, Left Shift to sprint, F to toggle flashlight, E to interact.
 
 ## Audio
 
-Ambience is loaded from `Assets/Resources/Sounds/Ambience`. The editor bootstrap copies files from the repository's `Sounds/Ambience` folder. Gemini's `02_Exterior_Blizzard.mp3` and `03_Interior_Abandoned.mp3` are copied from `music_Gemini/` to `Assets/Resources/Sounds/Music` and crossfade when the player enters or leaves the station. The main-menu cue `01_MainMenu_ColdSilence.mp3` is tracked but is not yet used because the main-menu flow is still to be implemented. The heartbeat is a one-shot loaded from `Assets/Resources/Sounds/Player/PLAYER_Heartbeat_OneShot` when that file is added later.
+Ambience is loaded from `Assets/Resources/Sounds/Ambience`. The editor bootstrap copies files from the repository's `Sounds/Ambience` folder. Gemini's `02_Exterior_Blizzard.mp3` and `03_Interior_Abandoned.mp3` are copied from `music_Gemini/` to `Assets/Resources/Sounds/Music` and crossfade when the player enters or leaves the station. The title screen uses `01_MainMenu_ColdSilence.mp3`; starting the episode crossfades to `02_Exterior_Blizzard.mp3`, then to `03_Interior_Abandoned.mp3` when the player enters the station. The heartbeat is a one-shot loaded from `Assets/Resources/Sounds/Player/PLAYER_Heartbeat_OneShot` when that file is added later.
 
 ## GitHub Actions
 
