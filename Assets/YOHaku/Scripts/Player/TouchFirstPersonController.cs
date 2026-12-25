@@ -28,6 +28,8 @@ namespace Yohaku
         private static Texture2D circleTexture;
 
         public float AdrenalineSpeedMultiplier { get; set; } = 1f;
+        public bool IsSprinting => sprintHeld;
+        public float MovementAmount => moveInput.magnitude;
         public float LookSensitivity { get => lookSensitivity; set => lookSensitivity = Mathf.Clamp(value, 0.04f, 0.35f); }
 
         private void Awake()
@@ -151,10 +153,15 @@ namespace Yohaku
             GUI.color = old;
         }
 
+        public void SetFlashlightEnabled(bool enabled)
+        {
+            flashlightOn = enabled;
+            if (flashlight != null) flashlight.enabled = flashlightOn;
+        }
+
         private void ToggleFlashlight()
         {
-            flashlightOn = !flashlightOn;
-            if (flashlight != null) flashlight.enabled = flashlightOn;
+            SetFlashlightEnabled(!flashlightOn);
         }
     }
 }
