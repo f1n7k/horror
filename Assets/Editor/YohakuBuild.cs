@@ -11,6 +11,10 @@ public static class YohakuBuild
         try
         {
             YohakuBootstrap.CreateScene();
+            YohakuImporter.ImportClaudeModels();
+            YohakuImporter.BuildStation();
+            YohakuImporter.BuildListener();
+            YohakuEpisodeBuilder.AssemblePlayableEpisodeForBuild();
             Directory.CreateDirectory("build/iOS");
             var options = new BuildPlayerOptions
             {
