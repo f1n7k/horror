@@ -9,10 +9,10 @@ namespace Yohaku
 
         [SerializeField] private float criticalColdTemperature = 27.2f;
         private readonly bool[] breakers = new bool[3];
-        private YohakuListenerAI listener;
-        private Transform player;
-        private TouchFirstPersonController movement;
-        private ColdAndHeartbeat survival;
+        [SerializeField] private YohakuListenerAI listener;
+        [SerializeField] private Transform player;
+        [SerializeField] private TouchFirstPersonController movement;
+        [SerializeField] private ColdAndHeartbeat survival;
         private EpisodeStage stage = EpisodeStage.RestorePower;
         private string statusMessage = "The station is silent. Find the generator room.";
         private float statusUntil;
