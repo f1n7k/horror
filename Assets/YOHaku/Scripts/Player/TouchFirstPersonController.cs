@@ -59,7 +59,7 @@ namespace Yohaku
             for (int i = 0; i < Input.touchCount; i++)
             {
                 Touch t = Input.GetTouch(i);
-                if (t.phase == TouchPhase.Began)
+                if (t.phase == TouchPhase.Began && !IsTouchOverControl(t.position))
                 {
                     if (t.position.x < Screen.width * 0.48f && moveFinger < 0)
                     {
@@ -93,6 +93,20 @@ namespace Yohaku
             }
 
             if (lookDelta.sqrMagnitude > 0f) ApplyLook(lookDelta);
+        }
+
+        private static bool IsTouchOverControl(Vector2 screenPosition)
+        {
+            float scale = Mathf.Clamp(Screen.width / 390f, .8f, 1.35f);
+            Vector2 guiPosition = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+
+            bool topRightControl = guiPosition.x >= Screen.width - 205f * scale && guiPosition.y <= 82f * scale;
+            bool bottomRightControl = guiPosition.x >= Screen.width - 122f * scale &&
+                                      guiPosition.y >= Screen.height - 122f * scale;
+            bool bottomCenterControl = guiPosition.x >= Screen.width * .5f - 100f * scale &&
+                                       guiPosition.x <= Screen.width * .5f + 100f * scale &&
+                                       guiPosition.y >= Screen.height - 118f * scale;
+            return topRightControl || bottomRightControl || bottomCenterControl;
         }
 
         private void ApplyLook(Vector2 delta)
