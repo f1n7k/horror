@@ -8,9 +8,9 @@ namespace Yohaku
         [SerializeField] private float drainPerSecond = .075f;
         [SerializeField] private float lowChargeThreshold = 15f;
 
-        private Light flashlight;
-        private YohakuGameDirector director;
-        private TouchFirstPersonController movement;
+        [SerializeField] private Light flashlight;
+        [SerializeField] private YohakuGameDirector director;
+        [SerializeField] private TouchFirstPersonController movement;
         private bool depletionReported;
         private float charge = 100f;
         private float baseIntensity = 1f;
