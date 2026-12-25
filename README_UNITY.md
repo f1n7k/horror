@@ -28,7 +28,7 @@ After the first scene has been generated and Unity has finished compiling editor
 4. Choose `YOHaku → 4. Assemble Playable Episode`. This replaces the temporary blockout roots with the Claude station prefab, places the player and Listener at the FBX spawn markers, and wires the gameplay systems.
 5. Keep the original `.blend` sources under `models_claudeSonnet5-5/`; they are not copied into Unity Assets.
 
-The station importer creates collision proxies, doors with smooth hinge rotation, breaker/radio interaction targets, point lights and LOD groups where the FBX provides LOD meshes. The Listener uses Generic rig import so the long-neck and extreme poses remain faithful. Its runtime brain crossfades among Idle, Stalk, Walk, Run, Crawl, Lunge and StandOver. The first playable episode objective is: engage three generator breakers, send an emergency radio transmission from Operations, then escape outside. The creature becomes active after power is restored and hunts after the radio transmission.
+The station importer creates collision proxies, doors with smooth hinge rotation, breaker/radio interaction targets, point lights and LOD groups where the FBX provides LOD meshes. The Listener uses Generic rig import so the long-neck and extreme poses remain faithful. Its runtime brain crossfades among Idle, Stalk, Walk, Run, Crawl, Lunge and StandOver. The first playable episode objective is: engage three generator breakers, start the diesel generator, send an emergency radio transmission from Operations, then escape outside. The creature becomes active after power is restored and hunts after the radio transmission.
 
 ## Controls
 
