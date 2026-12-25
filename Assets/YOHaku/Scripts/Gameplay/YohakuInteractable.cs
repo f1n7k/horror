@@ -1,0 +1,103 @@
+using UnityEngine;
+
+namespace Yohaku
+{
+    public enum YohakuInteractionKind { Door, Breaker, Radio }
+
+    public sealed class YohakuInteractable : MonoBehaviour
+    {
+        [SerializeField] private YohakuInteractionKind kind;
+        [SerializeField] private string prompt = "INTERACT";
+        [SerializeField] private int breakerIndex = -1;
+        [SerializeField] private YohakuDoor door;
+        private bool used;
+
+        public string Prompt => used ? string.Empty : prompt;
+        public bool IsAvailable => !used && isActiveAndEnabled;
+
+        public void Configure(YohakuInteractionKind interactionKind, string interactionPrompt,
+            int index = -1, YohakuDoor doorMechanism = null)
+        {
+            kind = interactionKind;
+            prompt = interactionPrompt;
+            breakerIndex = index;
+            door = doorMechanism;
+        }
+
+        public bool Interact(YohakuGameDirector director)
+        {
+            if (!IsAvailable || director == null || director.IsTerminal) return false;
+
+            bool succeeded = false;
+            switch (kind)
+            {
+                case YohakuInteractionKind.Door:
+                    if (door == null) door = GetComponent<YohakuDoor>();
+                    succeeded = door != null && door.Toggle(director);
+                    break;
+                case YohakuInteractionKind.Breaker:
+                    succeeded = director.ActivateBreaker(breakerIndex);
+                    break;
+                case YohakuInteractionKind.Radio:
+                    succeeded = director.ActivateRadio();
+                    break;
+            }
+
+            if (succeeded && kind != YohakuInteractionKind.Door)
+                used = true;
+            return succeeded;
+        }
+    }
+
+    public sealed class YohakuDoor : MonoBehaviour
+    {
+        [SerializeField] private float openAngle = 105f;
+        [SerializeField] private float animationSpeed = 3.2f;
+        [SerializeField] private bool locked;
+        private Quaternion closedRotation;
+        private Quaternion openRotation;
+        private bool isOpen;
+        private bool initialized;
+
+        public bool IsOpen => isOpen;
+
+        private void Awake()
+        {
+            Initialize();
+        }
+
+        private void Initialize()
+        {
+            if (initialized) return;
+            closedRotation = transform.localRotation;
+            openRotation = closedRotation * Quaternion.Euler(0f, openAngle, 0f);
+            initialized = true;
+        }
+
+        private void Update()
+        {
+            if (!initialized) Initialize();
+            Quaternion target = isOpen ? openRotation : closedRotation;
+            transform.localRotation = Quaternion.Slerp(transform.localRotation, target,
+                1f - Mathf.Exp(-animationSpeed * Time.deltaTime));
+        }
+
+        public bool Toggle(YohakuGameDirector director)
+        {
+            Initialize();
+            if (locked)
+            {
+                if (director != null) director.ShowStatus("The door is locked.");
+                return false;
+            }
+            isOpen = !isOpen;
+            return true;
+        }
+
+        public void OpenForCreature()
+        {
+            Initialize();
+            if (!locked) isOpen = true;
+        }
+    }
+}
