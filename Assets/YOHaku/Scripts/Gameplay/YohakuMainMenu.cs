@@ -133,7 +133,7 @@ namespace Yohaku
 
             if (Application.isMobilePlatform && (director == null || !director.IsTerminal))
             {
-                if (GUI.Button(new Rect(Screen.width - 91f * scale, 22f * scale,
+                if (GUI.Button(new Rect(Screen.width - 190f * scale, 22f * scale,
                     70f * scale, 38f * scale), "Ⅱ"))
                     SetPaused(!paused);
             }
