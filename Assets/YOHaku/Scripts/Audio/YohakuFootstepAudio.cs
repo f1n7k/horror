@@ -56,7 +56,7 @@ namespace Yohaku
             if (clips.Length == 0) return;
 
             AudioClip clip = clips[Random.Range(0, clips.Length)];
-            if (clip != null) source.PlayOneShot(clip, running ? runVolume : walkVolume);
+            if (clip != null) source.PlayOneShot(clip, (running ? runVolume : walkVolume) * YohakuSettings.SfxVolume);
         }
 
         private AudioClip[] GetClips(string surface, bool running)
