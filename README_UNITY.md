@@ -4,7 +4,7 @@ The Unity project is being introduced on the `unity-foundation` branch. The exis
 
 ## Editor version
 
-Unity **6000.6.12f1 (Unity 6.7 LTS)** with the Universal Render Pipeline package.
+Unity **6000.6.12f1 (Unity 6.6)** with the Universal Render Pipeline package.
 
 Install Unity Hub, sign in, activate Unity Personal, then install this Editor version with **iOS Build Support**. Open the repository root as the Unity project.
 
