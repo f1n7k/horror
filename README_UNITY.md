@@ -38,7 +38,7 @@ The station importer creates collision proxies, doors with smooth hinge rotation
 
 ## Audio
 
-Ambience is loaded from `Assets/Resources/Sounds/Ambience`. The editor bootstrap copies files from the repository's `Sounds/Ambience` folder. The heartbeat is a one-shot loaded from `Assets/Resources/Sounds/Player/PLAYER_Heartbeat_OneShot` when that file is added later.
+Ambience is loaded from `Assets/Resources/Sounds/Ambience`. The editor bootstrap copies files from the repository's `Sounds/Ambience` folder. Gemini's `02_Exterior_Blizzard.mp3` and `03_Interior_Abandoned.mp3` are copied from `music_Gemini/` to `Assets/Resources/Sounds/Music` and crossfade when the player enters or leaves the station. The main-menu cue `01_MainMenu_ColdSilence.mp3` is tracked but is not yet used because the main-menu flow is still to be implemented. The heartbeat is a one-shot loaded from `Assets/Resources/Sounds/Player/PLAYER_Heartbeat_OneShot` when that file is added later.
 
 ## GitHub Actions
 
