@@ -326,9 +326,7 @@ namespace Yohaku
         private void Play(string animation, float fade)
         {
             if (animator == null || currentAnimation == animation) return;
-            string fullStateName = "Base Layer." + animation;
-            if (!animator.HasState(0, Animator.StringToHash(fullStateName))) return;
-            animator.CrossFadeInFixedTime(fullStateName, fade, 0);
+            animator.CrossFadeInFixedTime(animation, fade, 0);
             currentAnimation = animation;
         }
     }
