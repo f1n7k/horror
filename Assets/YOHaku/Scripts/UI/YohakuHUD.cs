@@ -15,6 +15,7 @@ namespace Yohaku
 
         private void OnGUI()
         {
+            if (director != null && !director.IsStarted) return;
             float scale = Mathf.Clamp(Screen.width / 430f, 0.8f, 1.35f);
             GUIStyle style = new GUIStyle(GUI.skin.label)
             {
