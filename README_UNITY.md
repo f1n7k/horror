@@ -16,7 +16,7 @@ The first editor launch imports the project. In the Unity menu choose:
 
 This creates `Assets/Scenes/YOHaku_Prototype.unity`, copies ambience and soundtrack files into Resources, configures URP and sets the iOS player defaults.
 
-The first scene is a playable blockout used to verify touch movement, look, flashlight, cold exposure, heartbeat feedback and ambience transitions. It is not the final station art. The Claude station and Listener have now been generated and their FBX round-trip reports checked. Their source FBX, Blend files, reports, and texture sets are tracked under `models_claudeSonnet5-5/`.
+The generated prototype scene initially uses simple geometry to verify movement, look, flashlight, cold exposure, heartbeat feedback and ambience. The import and assembly steps below replace that temporary geometry with the validated Claude station and Listener assets. Their FBX, Blend sources, reports, and texture sets are tracked under `models_claudeSonnet5-5/`.
 
 ## Import Claude models
 
@@ -54,7 +54,7 @@ The Linux GameCI job exports an Xcode project, not a signed IPA. Xcode compilati
 
 ## Current limitations
 
-- The playable episode is an early gameplay vertical slice, not a finished production game.
+- The current build is a playable first-episode vertical slice, not a finished production game. It now includes a title/pause menu, a four-step escape objective, interactive doors, breaker and generator interactions, a radio transmission, a pursuing creature, flashlight battery pickups, and surface-aware footsteps when clips are supplied.
 - The Listener uses a room-linked waypoint graph, local steering, and automatic door opening rather than a baked navigation mesh; pathing through every room still needs playtesting and refinement.
 - The generator objective is a three-breaker interaction sequence. Additional inventory, keycards, scripted story events, checkpoint/save flow, and final balancing remain to be built.
 - Foot IK, facial blendshapes, ragdoll, creature sound design, detailed jumpscares, and full narrative sequences are not implemented yet.
