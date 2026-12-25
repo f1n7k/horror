@@ -18,11 +18,13 @@ namespace Yohaku
         private Quaternion standingCameraRotation;
         private float lossElapsed;
         private bool standOverTriggered;
+        private bool episodeStarted;
         private EpisodeStage stage = EpisodeStage.RestorePower;
         private string statusMessage = "The station is silent. Find the generator room.";
         private float statusUntil;
 
         public EpisodeStage Stage => stage;
+        public bool IsStarted => episodeStarted;
         public bool IsTerminal => stage == EpisodeStage.Won || stage == EpisodeStage.Lost;
         public bool PowerRestored => breakers[0] && breakers[1] && breakers[2];
         public Transform Player => player;
@@ -61,8 +63,15 @@ namespace Yohaku
             playerCamera = playerTransform != null ? playerTransform.GetComponentInChildren<Camera>(true) : null;
         }
 
+        public void BeginEpisode()
+        {
+            if (episodeStarted || IsTerminal) return;
+            episodeStarted = true;
+        }
+
         private void Update()
         {
+            if (!episodeStarted) return;
             if (stage == EpisodeStage.Lost)
             {
                 UpdateLossSequence();
@@ -192,7 +201,7 @@ namespace Yohaku
 
         private void OnGUI()
         {
-            if (!IsTerminal) return;
+            if (!episodeStarted || !IsTerminal) return;
             if (stage == EpisodeStage.Lost && lossElapsed < 1.45f) return;
 
             float w = Mathf.Min(460f, Screen.width - 36f);
