@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -5,49 +6,85 @@ using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-public class YohakuImporter : AssetPostprocessor
+public sealed class YohakuImporter : AssetPostprocessor
 {
-    private const bool Humanoid = false;
     private const string Root = "Assets/YOHaku";
+    private const string SourceRoot = "models_claudeSonnet5-5";
 
     private void OnPreprocessModel()
     {
-        if (!assetPath.StartsWith(Root)) return;
-        var model = (ModelImporter)assetImporter;
-        model.importCameras = false;
-        model.importLights = false;
-        bool listener = assetPath.Contains("Listener");
-        model.generateSecondaryUV = !listener;
-        model.animationType = listener
-            ? (Humanoid ? ModelImporterAnimationType.Human : ModelImporterAnimationType.Generic)
-            : ModelImporterAnimationType.None;
+        if (!assetPath.StartsWith(Root + "/", StringComparison.Ordinal)) return;
+        var importer = (ModelImporter)assetImporter;
+        importer.importCameras = false;
+        importer.importLights = false;
+        bool listener = assetPath.Contains("/Listener/");
+        importer.generateSecondaryUV = !listener;
+        importer.animationType = listener ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+        if (listener)
+        {
+            importer.importAnimation = true;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+        }
     }
 
     private void OnPreprocessAnimation()
     {
-        if (!assetPath.StartsWith(Root) || !assetPath.Contains("Listener")) return;
-        var model = (ModelImporter)assetImporter;
-        var clips = model.defaultClipAnimations;
+        if (!assetPath.StartsWith(Root + "/", StringComparison.Ordinal) || !assetPath.Contains("/Listener/")) return;
+        var importer = (ModelImporter)assetImporter;
+        var clips = importer.defaultClipAnimations;
         foreach (var clip in clips)
         {
-            clip.name = clip.takeName.Split('|').Last();
+            string[] parts = clip.takeName.Split('|');
+            clip.name = parts[parts.Length - 1];
             clip.loopTime = clip.name != "Lunge" && clip.name != "StandOver";
         }
-        model.clipAnimations = clips;
+        importer.clipAnimations = clips;
     }
 
     private void OnPreprocessTexture()
     {
-        if (!assetPath.StartsWith(Root)) return;
-        var texture = (TextureImporter)assetImporter;
-        if (assetPath.EndsWith("_Normal.png")) texture.textureType = TextureImporterType.NormalMap;
-        if (assetPath.EndsWith("_MetallicSmoothness.png")) texture.sRGBTexture = false;
-        texture.maxTextureSize = assetPath.Contains("Listener") ? 2048 : 1024;
-        var ios = texture.GetPlatformTextureSettings("iPhone");
+        if (!assetPath.StartsWith(Root + "/", StringComparison.Ordinal)) return;
+        var importer = (TextureImporter)assetImporter;
+        if (assetPath.EndsWith("_Normal.png", StringComparison.OrdinalIgnoreCase))
+            importer.textureType = TextureImporterType.NormalMap;
+        if (assetPath.EndsWith("_MetallicSmoothness.png", StringComparison.OrdinalIgnoreCase))
+            importer.sRGBTexture = false;
+
+        importer.maxTextureSize = assetPath.Contains("/Listener/") ? 2048 : 1024;
+        var ios = importer.GetPlatformTextureSettings("iPhone");
         ios.overridden = true;
-        ios.maxTextureSize = texture.maxTextureSize;
+        ios.maxTextureSize = importer.maxTextureSize;
         ios.format = TextureImporterFormat.ASTC_6x6;
-        texture.SetPlatformTextureSettings(ios);
+        importer.SetPlatformTextureSettings(ios);
+    }
+
+    [MenuItem("YOHaku/1. Import Claude Models And Textures")]
+    private static void ImportClaudeModels()
+    {
+        CopyModelSet("Station", "YOHaku_Station_Blockout.fbx");
+        CopyModelSet("Listener", "YOHaku_Listener.fbx");
+        AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+        Debug.Log("YŌHAKU: Claude FBX models and texture sets copied into Assets/YOHaku.");
+    }
+
+    private static void CopyModelSet(string name, string modelFile)
+    {
+        string source = Path.Combine(SourceRoot, name);
+        string destination = Root + "/" + name;
+        string sourceModel = Path.Combine(source, modelFile);
+        if (!File.Exists(sourceModel))
+            throw new FileNotFoundException("Missing generated model: " + sourceModel);
+
+        Directory.CreateDirectory(destination);
+        File.Copy(sourceModel, destination + "/" + modelFile, true);
+
+        string sourceTextures = Path.Combine(source, "Textures");
+        if (!Directory.Exists(sourceTextures))
+            throw new DirectoryNotFoundException("Missing texture folder: " + sourceTextures);
+
+        string destinationTextures = destination + "/Textures";
+        if (Directory.Exists(destinationTextures)) Directory.Delete(destinationTextures, true);
+        FileUtil.CopyFileOrDirectory(sourceTextures, destinationTextures);
     }
 
     private static Texture2D LoadTexture(string directory, string name) =>
@@ -55,83 +92,227 @@ public class YohakuImporter : AssetPostprocessor
 
     private static Material CreateMaterial(string directory, string name)
     {
-        string path = $"{directory}/Materials/{name}.mat";
-        var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+        string materialPath = $"{directory}/Materials/{name}.mat";
+        var existing = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
         if (existing != null) return existing;
+
         Directory.CreateDirectory($"{directory}/Materials");
-        var shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null) shader = Shader.Find("Standard");
-        var material = new Material(shader);
+        var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        if (shader == null) throw new InvalidOperationException("No compatible Lit shader found.");
+
+        var material = new Material(shader) { name = name };
         var baseMap = LoadTexture(directory, name + "_BaseColor");
+        var normal = LoadTexture(directory, name + "_Normal");
+        var metallic = LoadTexture(directory, name + "_MetallicSmoothness");
+
         if (baseMap != null)
         {
             if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", baseMap);
             else material.SetTexture("_MainTex", baseMap);
         }
-        var normal = LoadTexture(directory, name + "_Normal");
         if (normal != null && material.HasProperty("_BumpMap"))
         {
             material.SetTexture("_BumpMap", normal);
             material.EnableKeyword("_NORMALMAP");
         }
-        var metallic = LoadTexture(directory, name + "_MetallicSmoothness");
         if (metallic != null && material.HasProperty("_MetallicGlossMap"))
         {
             material.SetTexture("_MetallicGlossMap", metallic);
             material.EnableKeyword("_METALLICSPECGLOSSMAP");
+            material.SetFloat("_Metallic", 1f);
             material.SetFloat("_Smoothness", 1f);
         }
-        AssetDatabase.CreateAsset(material, path);
+
+        Color? tint = name switch
+        {
+            "LampCool" => new Color(.59f, .88f, 1f),
+            "LampRed" => new Color(1f, .16f, .1f),
+            "LampAmber" => new Color(1f, .65f, .24f),
+            "ListenerEye" => new Color(.55f, .53f, .5f),
+            "ListenerPupil" => new Color(.03f, .02f, .02f),
+            "ListenerTeeth" => new Color(.6f, .55f, .42f),
+            _ => null
+        };
+        if (tint.HasValue && material.HasProperty("_BaseColor"))
+            material.SetColor("_BaseColor", tint.Value);
+
+        if (name.StartsWith("Lamp", StringComparison.Ordinal) || name == "Screen")
+        {
+            material.EnableKeyword("_EMISSION");
+            if (name == "Screen" && baseMap != null) material.SetTexture("_EmissionMap", baseMap);
+            Color glow = tint ?? Color.white;
+            if (material.HasProperty("_EmissionColor")) material.SetColor("_EmissionColor", glow * (name == "Screen" ? 1.2f : 3f));
+        }
+        if (name == "ListenerEye" && material.HasProperty("_Smoothness"))
+            material.SetFloat("_Smoothness", .92f);
+        if (name == "GlassFrost" && material.HasProperty("_Surface"))
+        {
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Smoothness", .85f);
+            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite", 0);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
+        }
+
+        AssetDatabase.CreateAsset(material, materialPath);
         return material;
     }
 
-    private static void Remap(GameObject instance, string directory)
+    private static void RemapMaterials(GameObject instance, string directory)
     {
         foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
-            renderer.sharedMaterials = renderer.sharedMaterials.Select(m => m ? CreateMaterial(directory, m.name.Split('.')[0]) : null).ToArray();
+        {
+            renderer.sharedMaterials = renderer.sharedMaterials.Select(material =>
+                material == null ? null : CreateMaterial(directory, material.name.Split('.')[0])).ToArray();
+        }
     }
 
-    [MenuItem("YOHaku/Build Station Prefab")]
+    [MenuItem("YOHaku/2. Build Station Prefab")]
     private static void BuildStation()
     {
         const string directory = Root + "/Station";
-        var model = AssetDatabase.LoadAssetAtPath<GameObject>(directory + "/YOHaku_Station_Blockout.fbx");
-        if (model == null) throw new FileNotFoundException("Station FBX has not been generated yet.");
+        string modelPath = directory + "/YOHaku_Station_Blockout.fbx";
+        var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+        if (model == null) throw new FileNotFoundException("Import Claude Models And Textures first: " + modelPath);
+
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
         instance.name = "YOHaku_Station";
+
         foreach (var transform in instance.GetComponentsInChildren<Transform>(true).ToArray())
         {
             string name = transform.name;
-            if (name.StartsWith("COL_"))
+            if (name.StartsWith("COL_", StringComparison.Ordinal))
             {
-                if (transform.GetComponent<Collider>() == null) transform.gameObject.AddComponent<BoxCollider>();
-                var renderer = transform.GetComponent<MeshRenderer>();
-                if (renderer != null) Object.DestroyImmediate(renderer);
                 var filter = transform.GetComponent<MeshFilter>();
-                if (filter != null) Object.DestroyImmediate(filter);
+                var renderer = transform.GetComponent<MeshRenderer>();
+                if (transform.GetComponent<Collider>() == null)
+                {
+                    var collider = transform.gameObject.AddComponent<BoxCollider>();
+                    if (filter != null && filter.sharedMesh != null)
+                    {
+                        collider.center = filter.sharedMesh.bounds.center;
+                        collider.size = filter.sharedMesh.bounds.size;
+                    }
+                }
+                if (renderer != null) UnityEngine.Object.DestroyImmediate(renderer);
+                if (filter != null) UnityEngine.Object.DestroyImmediate(filter);
             }
             else if (name == "Ground_Snow" && transform.GetComponent<Collider>() == null)
-                transform.gameObject.AddComponent<MeshCollider>();
+            {
+                var filter = transform.GetComponent<MeshFilter>();
+                if (filter != null && filter.sharedMesh != null)
+                    transform.gameObject.AddComponent<MeshCollider>();
+            }
+
+            if (name.StartsWith("LIGHT_", StringComparison.Ordinal))
+            {
+                var lightObject = new GameObject("RuntimeLight");
+                lightObject.transform.SetParent(transform, false);
+                var light = lightObject.AddComponent<Light>();
+                bool red = name.Contains("_Red_");
+                bool amber = name.Contains("_Amber_");
+                light.type = LightType.Point;
+                light.range = 7f;
+                light.intensity = red ? 2.5f : 3.5f;
+                light.color = red ? new Color(1f, .12f, .08f) :
+                    amber ? new Color(1f, .6f, .25f) : new Color(.5f, .78f, 1f);
+                light.shadows = LightShadows.None;
+            }
+
+            var lod0 = transform.Find(name + "_LOD0");
+            var lod1 = transform.Find(name + "_LOD1");
+            if (lod0 != null && lod1 != null && transform.GetComponent<LODGroup>() == null)
+            {
+                var r0 = lod0.GetComponent<Renderer>();
+                var r1 = lod1.GetComponent<Renderer>();
+                if (r0 != null && r1 != null)
+                {
+                    var group = transform.gameObject.AddComponent<LODGroup>();
+                    group.SetLODs(new[] { new LOD(.12f, new[] { r0 }), new LOD(.01f, new[] { r1 }) });
+                    group.RecalculateBounds();
+                }
+            }
+
+            bool moving = name.StartsWith("Door_", StringComparison.Ordinal) ||
+                          name.StartsWith("Interact_", StringComparison.Ordinal) ||
+                          name.StartsWith("Chair_", StringComparison.Ordinal);
+            bool insideMoving = transform.GetComponentsInParent<Transform>(true).Any(parent =>
+                parent.name.StartsWith("Door_", StringComparison.Ordinal) ||
+                parent.name.StartsWith("Interact_", StringComparison.Ordinal) ||
+                parent.name.StartsWith("Chair_", StringComparison.Ordinal));
+            if (!moving && !insideMoving)
+                GameObjectUtility.SetStaticEditorFlags(transform.gameObject,
+                    StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.OccluderStatic);
         }
-        Remap(instance, directory);
-        PrefabUtility.SaveAsPrefabAsset(instance, directory + "/YOHaku_Station.prefab");
-        Object.DestroyImmediate(instance);
+
+        RemapMaterials(instance, directory);
+        string prefabPath = directory + "/YOHaku_Station.prefab";
+        PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+        UnityEngine.Object.DestroyImmediate(instance);
+        AssetDatabase.SaveAssets();
+        Debug.Log("YŌHAKU: Station prefab built at " + prefabPath);
     }
 
-    [MenuItem("YOHaku/Build Listener Prefab")]
+    [MenuItem("YOHaku/3. Build Listener Prefab And Animator")]
     private static void BuildListener()
     {
         const string directory = Root + "/Listener";
         string modelPath = directory + "/YOHaku_Listener.fbx";
         var model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
-        if (model == null) throw new FileNotFoundException("Listener FBX has not been generated yet.");
+        if (model == null) throw new FileNotFoundException("Import Claude Models And Textures first: " + modelPath);
+
         var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
         instance.name = "YOHaku_Listener";
-        Remap(instance, directory);
+        RemapMaterials(instance, directory);
+
+        string controllerPath = directory + "/Listener.controller";
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+        if (controller == null)
+            controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+        else
+        {
+            foreach (var layer in controller.layers)
+                foreach (var state in layer.stateMachine.states)
+                    layer.stateMachine.RemoveState(state.state);
+        }
+
+        var stateMachine = controller.layers[0].stateMachine;
+        AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
+            .OfType<AnimationClip>()
+            .Where(clip => !clip.name.StartsWith("__", StringComparison.Ordinal))
+            .OrderBy(clip => clip.name, StringComparer.Ordinal)
+            .ToArray();
+
+        foreach (var clip in clips)
+        {
+            var state = stateMachine.AddState(clip.name);
+            state.motion = clip;
+            if (clip.name == "Idle") stateMachine.defaultState = state;
+        }
+        if (clips.Length == 0)
+            Debug.LogWarning("YŌHAKU: Listener FBX imported without animation clips. Check Model Importer settings.");
+
         var animator = instance.GetComponent<Animator>();
         if (animator == null) animator = instance.AddComponent<Animator>();
+        animator.runtimeAnimatorController = controller;
         animator.applyRootMotion = false;
-        PrefabUtility.SaveAsPrefabAsset(instance, directory + "/YOHaku_Listener.prefab");
-        Object.DestroyImmediate(instance);
+
+        var lodRenderers = instance.GetComponentsInChildren<Renderer>(true)
+            .OrderBy(renderer => renderer.name, StringComparer.Ordinal).ToArray();
+        var lodGroup = instance.GetComponent<LODGroup>();
+        if (lodGroup == null) lodGroup = instance.AddComponent<LODGroup>();
+        if (lodRenderers.Length >= 2)
+        {
+            lodGroup.SetLODs(new[] { new LOD(.25f, new[] { lodRenderers[0] }), new LOD(.01f, lodRenderers.Skip(1).ToArray()) });
+            lodGroup.RecalculateBounds();
+        }
+
+        string prefabPath = directory + "/YOHaku_Listener.prefab";
+        PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+        UnityEngine.Object.DestroyImmediate(instance);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"YŌHAKU: Listener prefab built with {clips.Length} animation clips at {prefabPath}");
     }
 }
