@@ -99,7 +99,6 @@ namespace Yohaku
                     alignment = TextAnchor.MiddleCenter,
                     fontSize = Mathf.RoundToInt(48f * scale),
                     fontStyle = FontStyle.Bold,
-                    letterSpacing = 2,
                     normal = { textColor = new Color(.82f, .91f, 1f) }
                 };
                 GUI.Label(new Rect(panel.x + 20f, panel.y + 35f, panel.width - 40f, 72f), "YŌHAKU", title);
@@ -128,7 +127,7 @@ namespace Yohaku
                 return;
             }
 
-            if (Application.isMobilePlatform && !director.IsTerminal)
+            if (Application.isMobilePlatform && (director == null || !director.IsTerminal))
             {
                 if (GUI.Button(new Rect(Screen.width - 91f * scale, 22f * scale,
                     70f * scale, 38f * scale), "Ⅱ"))
