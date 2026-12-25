@@ -54,7 +54,7 @@ namespace Yohaku
             if (moveInput.sqrMagnitude > 1f) moveInput.Normalize();
             mouseLook = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
             if (Cursor.lockState == CursorLockMode.Locked)
-                ApplyLook(mouseLook * (YohakuSettings.MouseSensitivity * 3.5f));
+                ApplyLook(mouseLook * (YohakuSettings.MouseSensitivity * 10.5f));
             sprintHeld = Input.GetKey(KeyCode.LeftShift);
             if (Input.GetKeyDown(KeyCode.F)) ToggleFlashlight();
 #endif
@@ -100,7 +100,7 @@ namespace Yohaku
                 }
             }
 
-            if (lookDelta.sqrMagnitude > 0f) ApplyLook(lookDelta);
+            if (lookDelta.sqrMagnitude > 0f) ApplyLook(lookDelta * (3f * (YohakuSettings.MouseSensitivity / .32f)));
         }
 
         private static bool IsTouchOverControl(Vector2 screenPosition)
