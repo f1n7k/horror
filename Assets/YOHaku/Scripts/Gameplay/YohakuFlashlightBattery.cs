@@ -10,16 +10,20 @@ namespace Yohaku
 
         private Light flashlight;
         private YohakuGameDirector director;
+        private TouchFirstPersonController movement;
+        private bool depletionReported;
         private float charge = 100f;
         private float baseIntensity = 1f;
 
         public float Charge => charge;
         public bool IsLow => charge <= lowChargeThreshold;
 
-        public void Configure(Light light, YohakuGameDirector gameDirector)
+        public void Configure(Light light, YohakuGameDirector gameDirector,
+            TouchFirstPersonController playerMovement)
         {
             flashlight = light;
             director = gameDirector;
+            movement = playerMovement;
             if (flashlight != null) baseIntensity = flashlight.intensity;
         }
 
@@ -28,6 +32,7 @@ namespace Yohaku
             if (flashlight == null && Camera.main != null)
                 flashlight = Camera.main.GetComponentInChildren<Light>(true);
             if (flashlight != null) baseIntensity = flashlight.intensity;
+            if (movement == null) movement = GetComponent<TouchFirstPersonController>();
         }
 
         private void Update()
@@ -35,13 +40,33 @@ namespace Yohaku
             if (director == null || !director.IsStarted || director.IsTerminal || flashlight == null)
                 return;
 
-            if (flashlight.enabled && charge > 0f)
+            if (charge <= 0f)
+            {
+                if (flashlight.enabled)
+                {
+                    if (movement != null) movement.SetFlashlightEnabled(false);
+                    else flashlight.enabled = false;
+                }
+                if (!depletionReported)
+                {
+                    depletionReported = true;
+                    director.ShowStatus("Flashlight battery depleted. Find a spare battery.");
+                }
+                return;
+            }
+
+            if (flashlight.enabled)
             {
                 charge = Mathf.Max(0f, charge - drainPerSecond * Time.deltaTime);
                 if (charge <= 0f)
                 {
-                    flashlight.enabled = false;
-                    director.ShowStatus("Flashlight battery depleted. Find a spare battery.");
+                    if (movement != null) movement.SetFlashlightEnabled(false);
+                    else flashlight.enabled = false;
+                    if (!depletionReported)
+                    {
+                        depletionReported = true;
+                        director.ShowStatus("Flashlight battery depleted. Find a spare battery.");
+                    }
                     return;
                 }
             }
@@ -61,6 +86,7 @@ namespace Yohaku
         {
             if (amount <= 0f || charge >= maximumCharge - .01f) return false;
             charge = Mathf.Min(maximumCharge, charge + amount);
+            depletionReported = false;
             return true;
         }
     }
