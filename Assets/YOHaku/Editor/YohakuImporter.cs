@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Yohaku;
 
 public sealed class YohakuImporter : AssetPostprocessor
 {
@@ -169,6 +170,59 @@ public sealed class YohakuImporter : AssetPostprocessor
         }
     }
 
+    private static void EnsureInteractionCollider(Transform target)
+    {
+        if (target.GetComponent<Collider>() != null ||
+            target.GetComponentsInChildren<Collider>(true).Length > 0) return;
+
+        var renderers = target.GetComponentsInChildren<Renderer>(true);
+        if (renderers.Length == 0) return;
+
+        Bounds bounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+
+        var scale = target.lossyScale;
+        var collider = target.gameObject.AddComponent<BoxCollider>();
+        collider.center = target.InverseTransformPoint(bounds.center);
+        collider.size = new Vector3(
+            bounds.size.x / Mathf.Max(Mathf.Abs(scale.x), .0001f),
+            bounds.size.y / Mathf.Max(Mathf.Abs(scale.y), .0001f),
+            bounds.size.z / Mathf.Max(Mathf.Abs(scale.z), .0001f));
+    }
+
+    private static void ConfigureStationInteractions(GameObject instance)
+    {
+        foreach (var target in instance.GetComponentsInChildren<Transform>(true))
+        {
+            string name = target.name;
+            if (name.StartsWith("Door_", StringComparison.Ordinal))
+            {
+                EnsureInteractionCollider(target);
+                var door = target.GetComponent<YohakuDoor>();
+                if (door == null) door = target.gameObject.AddComponent<YohakuDoor>();
+                var interactable = target.GetComponent<YohakuInteractable>();
+                if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
+                interactable.Configure(YohakuInteractionKind.Door, "OPEN / CLOSE " + name.Replace("Door_", "").Replace("_", " "), -1, door);
+            }
+            else if (name.StartsWith("Interact_Lever_", StringComparison.Ordinal))
+            {
+                EnsureInteractionCollider(target);
+                string suffix = name.Substring("Interact_Lever_".Length);
+                if (!int.TryParse(suffix, out int index)) continue;
+                var interactable = target.GetComponent<YohakuInteractable>();
+                if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
+                interactable.Configure(YohakuInteractionKind.Breaker, "ENGAGE BREAKER " + (index + 1), index);
+            }
+            else if (name == "Interact_Radio")
+            {
+                EnsureInteractionCollider(target);
+                var interactable = target.GetComponent<YohakuInteractable>();
+                if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
+                interactable.Configure(YohakuInteractionKind.Radio, "SEND EMERGENCY TRANSMISSION");
+            }
+        }
+    }
+
     [MenuItem("YOHaku/2. Build Station Prefab")]
     private static void BuildStation()
     {
@@ -248,6 +302,7 @@ public sealed class YohakuImporter : AssetPostprocessor
         }
 
         RemapMaterials(instance, directory);
+        ConfigureStationInteractions(instance);
         string prefabPath = directory + "/YOHaku_Station.prefab";
         PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
         UnityEngine.Object.DestroyImmediate(instance);
