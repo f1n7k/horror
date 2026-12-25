@@ -14,7 +14,22 @@ namespace Yohaku
         private Quaternion restRotation;
         private Quaternion engagedRotation;
 
-        public string Prompt => used ? string.Empty : prompt;
+        public string Prompt
+        {
+            get
+            {
+                if (used) return string.Empty;
+                switch (kind)
+                {
+                    case YohakuInteractionKind.Door: return "ОТКРЫТЬ / ЗАКРЫТЬ";
+                    case YohakuInteractionKind.Breaker: return "ВКЛЮЧИТЬ АВТОМАТ";
+                    case YohakuInteractionKind.Generator: return "ЗАПУСТИТЬ ГЕНЕРАТОР";
+                    case YohakuInteractionKind.Radio: return "ПЕРЕДАТЬ СИГНАЛ";
+                    case YohakuInteractionKind.Battery: return "ЗАБРАТЬ БАТАРЕЮ";
+                    default: return "ВЗАИМОДЕЙСТВОВАТЬ";
+                }
+            }
+        }
         public bool IsAvailable => !used && isActiveAndEnabled;
 
         private void Awake()
@@ -110,7 +125,7 @@ namespace Yohaku
             Initialize();
             if (locked)
             {
-                if (director != null) director.ShowStatus("The door is locked.");
+                if (director != null) director.ShowStatus("Дверь заперта.");
                 return false;
             }
             isOpen = !isOpen;
