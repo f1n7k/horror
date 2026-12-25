@@ -25,6 +25,7 @@ namespace Yohaku
         private bool sprintHeld;
         private bool flashlightOn = true;
         private Vector2 mouseLook;
+        private bool desktopCursorCaptured;
         private static Texture2D circleTexture;
 
         public float AdrenalineSpeedMultiplier { get; set; } = 1f;
@@ -34,6 +35,7 @@ namespace Yohaku
 
         private void Awake()
         {
+            YohakuSettings.Load();
             character = GetComponent<CharacterController>();
             if (cameraRoot == null && Camera.main != null) cameraRoot = Camera.main.transform;
             if (flashlight == null && cameraRoot != null) flashlight = cameraRoot.GetComponentInChildren<Light>();
@@ -43,10 +45,16 @@ namespace Yohaku
         {
             ReadTouchInput();
 #if UNITY_EDITOR || UNITY_STANDALONE
+            if (Cursor.lockState != CursorLockMode.Locked && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
             moveInput = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
             if (moveInput.sqrMagnitude > 1f) moveInput.Normalize();
             mouseLook = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
-            if (Input.GetMouseButton(1)) ApplyLook(mouseLook * 8f);
+            if (Cursor.lockState == CursorLockMode.Locked)
+                ApplyLook(mouseLook * (YohakuSettings.MouseSensitivity * 3.5f));
             sprintHeld = Input.GetKey(KeyCode.LeftShift);
             if (Input.GetKeyDown(KeyCode.F)) ToggleFlashlight();
 #endif
