@@ -9,10 +9,10 @@ namespace Yohaku
         [SerializeField] private TouchFirstPersonController movement;
         [SerializeField] private ColdAndHeartbeat survival;
         [SerializeField] private YohakuMusicDirector music;
+        [SerializeField] private AmbienceAudioDirector ambience;
 
         private bool started;
         private bool paused;
-        private string page = "main";
 
         public void Configure(YohakuGameDirector gameDirector,
             TouchFirstPersonController playerMovement,
@@ -30,6 +30,7 @@ namespace Yohaku
             if (movement == null) movement = FindFirstObjectByType<TouchFirstPersonController>();
             if (survival == null) survival = FindFirstObjectByType<ColdAndHeartbeat>();
             if (music == null) music = FindFirstObjectByType<YohakuMusicDirector>();
+            if (ambience == null) ambience = FindFirstObjectByType<AmbienceAudioDirector>();
 
             started = director != null && director.IsStarted;
             if (!started)
@@ -37,6 +38,7 @@ namespace Yohaku
                 if (movement != null) movement.enabled = false;
                 if (survival != null) survival.enabled = false;
                 if (music != null) music.PlayMainMenu();
+                if (ambience != null) ambience.SetMenuMode(true);
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
@@ -62,6 +64,7 @@ namespace Yohaku
             if (survival != null) survival.enabled = true;
             if (director != null) director.BeginEpisode();
             if (music != null) music.StartGameplay();
+            if (ambience != null) ambience.SetMenuMode(false);
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
