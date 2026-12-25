@@ -330,7 +330,8 @@ namespace Yohaku
             if (animator == null) return;
             animator.speed = playbackSpeed;
             if (currentAnimation == animation) return;
-            animator.CrossFadeInFixedTime(animation, fade, 0);
+            int stateHash = Animator.StringToHash("Base Layer." + animation);
+            animator.CrossFadeInFixedTime(stateHash, fade, 0);
             currentAnimation = animation;
         }
     }
