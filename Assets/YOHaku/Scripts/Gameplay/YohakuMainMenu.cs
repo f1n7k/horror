@@ -135,8 +135,8 @@ namespace Yohaku
                         clipping = TextClipping.Clip
                     };
                     string controlsText = Application.isMobilePlatform
-                        ? "ЛЕВАЯ ЗОНА — ДВИЖЕНИЕ\\nПРАВАЯ ЗОНА — ОБЗОР"
-                        : "WASD — ДВИЖЕНИЕ\\nМЫШЬ — ОБЗОР   E — ДЕЙСТВИЕ   F — ФОНАРЬ";
+                        ? "ЛЕВАЯ ЗОНА — ДВИЖЕНИЕ\nПРАВАЯ ЗОНА — ОБЗОР"
+                        : "WASD — ДВИЖЕНИЕ\nМЫШЬ — ОБЗОР   E — ДЕЙСТВИЕ   F — ФОНАРЬ";
                     GUI.Label(new Rect(panel.x + 18f, panel.y + 316f, panel.width - 36f, 76f),
                         controlsText, controls);
                 }
