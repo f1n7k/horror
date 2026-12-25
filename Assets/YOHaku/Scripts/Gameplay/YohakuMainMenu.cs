@@ -44,7 +44,7 @@ namespace Yohaku
 
         private void Update()
         {
-            if (!started) return;
+            if (!started || (director != null && director.IsTerminal)) return;
 
 #if UNITY_EDITOR || UNITY_STANDALONE
             if (Input.GetKeyDown(KeyCode.Escape))
