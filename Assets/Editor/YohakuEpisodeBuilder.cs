@@ -57,6 +57,8 @@ public static class YohakuEpisodeBuilder
         player.transform.SetPositionAndRotation(playerSpawn.position, playerSpawn.rotation);
         var movement = player.GetComponent<TouchFirstPersonController>();
         if (movement == null) movement = player.AddComponent<TouchFirstPersonController>();
+        var footsteps = player.GetComponent<YohakuFootstepAudio>();
+        if (footsteps == null) footsteps = player.AddComponent<YohakuFootstepAudio>();
         var survival = player.GetComponent<ColdAndHeartbeat>();
         if (survival == null) survival = player.AddComponent<ColdAndHeartbeat>();
         var viewCamera = player.GetComponentInChildren<Camera>(true);
