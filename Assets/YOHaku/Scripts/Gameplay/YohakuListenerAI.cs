@@ -70,10 +70,18 @@ namespace Yohaku
                 attackClock -= Time.deltaTime;
                 if (attackClock <= 0f && !caughtPlayer)
                 {
-                    caughtPlayer = true;
-                    Play("StandOver", .16f);
-                    if (director != null) director.PlayerLost("The Listener reached you.");
-                    state = BrainState.Ending;
+                    if (distance <= 2.4f && visible)
+                    {
+                        caughtPlayer = true;
+                        Play("StandOver", .16f);
+                        if (director != null) director.PlayerLost("The Listener reached you.");
+                        state = BrainState.Ending;
+                    }
+                    else
+                    {
+                        state = BrainState.Hunting;
+                        Play("Run", .18f);
+                    }
                 }
                 return;
             }
@@ -220,8 +228,9 @@ namespace Yohaku
         private void Play(string animation, float fade)
         {
             if (animator == null || currentAnimation == animation) return;
-            if (!animator.HasState(0, Animator.StringToHash(animation))) return;
-            animator.CrossFadeInFixedTime(animation, fade, 0);
+            string fullStateName = "Base Layer." + animation;
+            if (!animator.HasState(0, Animator.StringToHash(fullStateName))) return;
+            animator.CrossFadeInFixedTime(fullStateName, fade, 0);
             currentAnimation = animation;
         }
     }
