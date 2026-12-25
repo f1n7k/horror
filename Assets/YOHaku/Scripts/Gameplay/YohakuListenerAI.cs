@@ -89,7 +89,6 @@ namespace Yohaku
                     if (distance <= 2.4f && visible)
                     {
                         caughtPlayer = true;
-                        Play("StandOver", .16f);
                         if (director != null) director.PlayerLost("The Listener reached you.");
                         state = BrainState.Ending;
                     }
@@ -163,9 +162,15 @@ namespace Yohaku
             Play("Run", .25f, runSpeed / 5f);
         }
 
-        public void PlayStandOver()
+        public void PlayStandOver(Transform playerCamera)
         {
             state = BrainState.Ending;
+            if (playerCamera != null)
+            {
+                Quaternion facing = Quaternion.Euler(0f, playerCamera.eulerAngles.y, 0f);
+                Vector3 cameraOffset = facing * new Vector3(0f, .24f, .80f);
+                transform.SetPositionAndRotation(playerCamera.position - cameraOffset, facing);
+            }
             Play("StandOver", .15f);
         }
 
