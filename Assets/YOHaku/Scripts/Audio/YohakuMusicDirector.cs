@@ -46,9 +46,10 @@ namespace Yohaku
 
         private void Update()
         {
-            float menuTarget = menuActive ? menuVolume : 0f;
-            float outsideTarget = menuActive ? 0f : (indoors ? .025f : exteriorVolume);
-            float insideTarget = menuActive ? 0f : (indoors ? interiorVolume : 0f);
+            float musicScale = YohakuSettings.MusicVolume;
+            float menuTarget = (menuActive ? menuVolume : 0f) * musicScale;
+            float outsideTarget = (menuActive ? 0f : (indoors ? .025f : exteriorVolume)) * musicScale;
+            float insideTarget = (menuActive ? 0f : (indoors ? interiorVolume : 0f)) * musicScale;
 
             if (menu != null)
                 menu.volume = Mathf.MoveTowards(menu.volume, menuTarget, crossfadeSpeed * Time.deltaTime);
