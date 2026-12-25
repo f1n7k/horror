@@ -213,6 +213,13 @@ public sealed class YohakuImporter : AssetPostprocessor
                 if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
                 interactable.Configure(YohakuInteractionKind.Breaker, "ENGAGE BREAKER " + (index + 1), index);
             }
+            else if (name == "Generator_Diesel")
+            {
+                EnsureInteractionCollider(target);
+                var interactable = target.GetComponent<YohakuInteractable>();
+                if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
+                interactable.Configure(YohakuInteractionKind.Generator, "START DIESEL GENERATOR");
+            }
             else if (name == "Interact_Radio")
             {
                 EnsureInteractionCollider(target);
