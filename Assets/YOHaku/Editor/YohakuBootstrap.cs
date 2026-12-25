@@ -45,6 +45,7 @@ public static class YohakuBootstrap
     {
         CopyDirectoryIfPresent("Sounds/Ambience", "Assets/Resources/Sounds/Ambience");
         CopyDirectoryIfPresent("Sounds/Player", "Assets/Resources/Sounds/Player");
+        CopyDirectoryIfPresent("Sounds/Footsteps", "Assets/Resources/Sounds/Footsteps");
         CopyDirectoryIfPresent("music_Gemini", "Assets/Resources/Sounds/Music");
         CopyDirectoryIfPresent("models_claudeSonnet5-5/Station/Textures", "Assets/YOHaku/Station/Textures");
         CopyDirectoryIfPresent("models_claudeSonnet5-5/Listener/Textures", "Assets/YOHaku/Listener/Textures");
