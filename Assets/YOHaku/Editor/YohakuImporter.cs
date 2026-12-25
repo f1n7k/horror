@@ -249,6 +249,11 @@ public sealed class YohakuImporter : AssetPostprocessor
                         collider.center = filter.sharedMesh.bounds.center;
                         collider.size = filter.sharedMesh.bounds.size;
                     }
+                    else
+                    {
+                        collider.center = Vector3.zero;
+                        collider.size = Vector3.one * .5f;
+                    }
                 }
                 if (renderer != null) UnityEngine.Object.DestroyImmediate(renderer);
                 if (filter != null) UnityEngine.Object.DestroyImmediate(filter);
