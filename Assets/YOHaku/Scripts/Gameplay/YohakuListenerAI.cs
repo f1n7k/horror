@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Yohaku
@@ -17,6 +18,11 @@ namespace Yohaku
         private Animator animator;
         [SerializeField] private Transform player;
         [SerializeField] private YohakuGameDirector director;
+        [SerializeField] private YohakuWaypointNode[] navigationNodes = new YohakuWaypointNode[0];
+        private YohakuWaypointNode[] currentRoute = new YohakuWaypointNode[0];
+        private YohakuWaypointNode routeGoal;
+        private int routeIndex;
+        private float nextRouteRefresh;
         private BrainState state = BrainState.Dormant;
         private string currentAnimation = string.Empty;
         private Vector3 patrolAnchor;
@@ -29,6 +35,14 @@ namespace Yohaku
             player = playerTransform;
             director = gameDirector;
             patrolAnchor = transform.position;
+        }
+
+        public void SetNavigation(YohakuWaypointNode[] nodes)
+        {
+            navigationNodes = nodes ?? new YohakuWaypointNode[0];
+            currentRoute = new YohakuWaypointNode[0];
+            routeGoal = null;
+            nextRouteRefresh = 0f;
         }
 
         private void Awake()
@@ -94,7 +108,7 @@ namespace Yohaku
                 return;
             }
 
-            Vector3 destination = player.position;
+            Vector3 destination = state == BrainState.Hunting ? GetChaseDestination() : player.position;
             Vector3 desired = destination - transform.position;
             desired.y = 0f;
             if (desired.sqrMagnitude < .01f)
@@ -209,6 +223,90 @@ namespace Yohaku
                 if (!blocked) break;
             }
             return best;
+        }
+
+        private Vector3 GetChaseDestination()
+        {
+            if (navigationNodes == null || navigationNodes.Length == 0) return player.position;
+
+            YohakuWaypointNode start = ClosestNode(transform.position);
+            YohakuWaypointNode goal = ClosestNode(player.position);
+            if (start == null || goal == null) return player.position;
+
+            if (Time.time >= nextRouteRefresh || goal != routeGoal || currentRoute.Length == 0)
+            {
+                currentRoute = FindRoute(start, goal);
+                routeIndex = currentRoute.Length > 1 ? 1 : 0;
+                routeGoal = goal;
+                nextRouteRefresh = Time.time + .7f;
+            }
+
+            while (routeIndex < currentRoute.Length - 1 &&
+                   FlatDistance(transform.position, currentRoute[routeIndex].transform.position) < 1.05f)
+                routeIndex++;
+
+            if (currentRoute.Length <= 1 || routeIndex >= currentRoute.Length - 1)
+                return player.position;
+
+            return currentRoute[routeIndex].transform.position;
+        }
+
+        private YohakuWaypointNode ClosestNode(Vector3 position)
+        {
+            YohakuWaypointNode best = null;
+            float bestDistance = float.PositiveInfinity;
+            foreach (var node in navigationNodes)
+            {
+                if (node == null) continue;
+                float distance = (node.transform.position - position).sqrMagnitude;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = node;
+                }
+            }
+            return best;
+        }
+
+        private static YohakuWaypointNode[] FindRoute(YohakuWaypointNode start, YohakuWaypointNode goal)
+        {
+            if (start == null || goal == null) return new YohakuWaypointNode[0];
+            if (start == goal) return new[] { start };
+
+            var queue = new Queue<YohakuWaypointNode>();
+            var previous = new Dictionary<YohakuWaypointNode, YohakuWaypointNode>();
+            queue.Enqueue(start);
+            previous[start] = null;
+
+            while (queue.Count > 0)
+            {
+                var node = queue.Dequeue();
+                if (node == goal) break;
+                foreach (var neighbor in node.Neighbors)
+                {
+                    if (neighbor == null || previous.ContainsKey(neighbor)) continue;
+                    previous[neighbor] = node;
+                    queue.Enqueue(neighbor);
+                }
+            }
+
+            if (!previous.ContainsKey(goal)) return new YohakuWaypointNode[0];
+            var route = new List<YohakuWaypointNode>();
+            YohakuWaypointNode current = goal;
+            while (current != null)
+            {
+                route.Add(current);
+                current = previous[current];
+            }
+            route.Reverse();
+            return route.ToArray();
+        }
+
+        private static float FlatDistance(Vector3 a, Vector3 b)
+        {
+            a.y = 0f;
+            b.y = 0f;
+            return Vector3.Distance(a, b);
         }
 
         private bool HasLineOfSight()
