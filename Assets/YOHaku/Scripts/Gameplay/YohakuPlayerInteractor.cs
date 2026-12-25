@@ -24,7 +24,7 @@ namespace Yohaku
         private void Update()
         {
             currentTarget = null;
-            if (viewCamera == null || director == null || director.IsTerminal) return;
+            if (viewCamera == null || director == null || !director.IsStarted || director.IsTerminal) return;
 
             Ray ray = viewCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
             if (Physics.Raycast(ray, out RaycastHit hit, interactionDistance,
@@ -42,7 +42,7 @@ namespace Yohaku
 
         private void OnGUI()
         {
-            if (currentTarget == null || director == null || director.IsTerminal) return;
+            if (currentTarget == null || director == null || !director.IsStarted || director.IsTerminal) return;
 
             float scale = Mathf.Clamp(Screen.width / 430f, .8f, 1.35f);
             float width = 190f * scale;
