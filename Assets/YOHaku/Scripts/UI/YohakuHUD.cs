@@ -6,11 +6,13 @@ namespace Yohaku
     {
         [SerializeField] private ColdAndHeartbeat survival;
         [SerializeField] private YohakuGameDirector director;
+        [SerializeField] private YohakuFlashlightBattery battery;
 
         private void Awake()
         {
             if (survival == null) survival = FindFirstObjectByType<ColdAndHeartbeat>();
             if (director == null) director = FindFirstObjectByType<YohakuGameDirector>();
+            if (battery == null) battery = FindFirstObjectByType<YohakuFlashlightBattery>();
         }
 
         private void OnGUI()
@@ -29,6 +31,14 @@ namespace Yohaku
             GUI.Label(new Rect(22f, 68f, 220f, 24f),
                 survival != null && survival.HeartRate > 105f ? $"PULSE  {survival.HeartRate:0} BPM" : "PULSE  —", style);
 
+            if (battery != null)
+            {
+                Color previous = style.normal.textColor;
+                style.normal.textColor = battery.IsLow ? new Color(1f, .52f, .38f) : new Color(.82f, .91f, 1f);
+                GUI.Label(new Rect(22f, 91f, 220f, 24f), $"FLASHLIGHT  {battery.Charge:0}%", style);
+                style.normal.textColor = previous;
+            }
+
             if (director != null && !director.IsTerminal)
             {
                 GUIStyle objectiveStyle = new GUIStyle(style)
@@ -37,7 +47,7 @@ namespace Yohaku
                     wordWrap = true,
                     normal = { textColor = new Color(1f, 0.78f, 0.46f) }
                 };
-                GUI.Label(new Rect(22f, 96f, Mathf.Min(Screen.width - 44f, 520f), 38f),
+                GUI.Label(new Rect(22f, 119f, Mathf.Min(Screen.width - 44f, 520f), 38f),
                     director.Objective, objectiveStyle);
 
                 if (!string.IsNullOrEmpty(director.StatusMessage))
