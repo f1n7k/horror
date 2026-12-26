@@ -47,7 +47,7 @@ namespace Yohaku
 
 #if UNITY_EDITOR || UNITY_STANDALONE
             if (currentTarget != null && Input.GetKeyDown(KeyCode.E))
-                currentTarget.Interact(director);
+                TryInteract();
 #endif
         }
 
@@ -102,6 +102,15 @@ namespace Yohaku
             return best;
         }
 
+        private void TryInteract()
+        {
+            if (currentTarget == null || director == null) return;
+            YohakuInteractable target = currentTarget;
+            bool succeeded = target.Interact(director);
+            if (succeeded && target != null && !target.IsAvailable)
+                currentTarget = null;
+        }
+
         private void OnGUI()
         {
             if (Time.timeScale <= 0f || currentTarget == null || director == null ||
@@ -112,20 +121,20 @@ namespace Yohaku
             float height = 48f * scale;
             Rect rect = new Rect((Screen.width - width) * .5f, Screen.height - 105f * scale, width, height);
 
-            if (Application.isMobilePlatform)
+            string label = Application.isMobilePlatform
+                ? "ДЕЙСТВИЕ\\n" + currentTarget.Prompt
+                : "E   " + currentTarget.Prompt;
+            if (GUI.Button(rect, label))
+                TryInteract();
+
+            // GUI key events are an independent fallback if the project's legacy
+            // Input Manager is not the active backend in the Editor.
+            Event currentEvent = Event.current;
+            if (!Application.isMobilePlatform && currentEvent.type == EventType.KeyDown &&
+                currentEvent.keyCode == KeyCode.E)
             {
-                if (GUI.Button(rect, "INTERACT\n" + currentTarget.Prompt))
-                    currentTarget.Interact(director);
-            }
-            else
-            {
-                GUIStyle style = new GUIStyle(GUI.skin.box)
-                {
-                    alignment = TextAnchor.MiddleCenter,
-                    fontSize = Mathf.RoundToInt(13f * scale),
-                    normal = { textColor = Color.white }
-                };
-                GUI.Box(rect, "E   " + currentTarget.Prompt, style);
+                TryInteract();
+                currentEvent.Use();
             }
         }
     }
