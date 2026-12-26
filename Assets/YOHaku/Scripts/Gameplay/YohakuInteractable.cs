@@ -36,6 +36,25 @@ namespace Yohaku
         {
             restRotation = transform.localRotation;
             engagedRotation = restRotation * Quaternion.Euler(-38f, 0f, 0f);
+            ResolveDoorReference();
+        }
+
+        private void OnValidate()
+        {
+            if (kind == YohakuInteractionKind.Door)
+                ResolveDoorReference();
+        }
+
+        private YohakuDoor ResolveDoorReference()
+        {
+            if (door != null) return door;
+
+            // Imported FBX hierarchies sometimes put the interaction marker and
+            // moving mesh on different levels. Search the whole local hierarchy.
+            door = GetComponent<YohakuDoor>();
+            if (door == null) door = GetComponentInChildren<YohakuDoor>(true);
+            if (door == null) door = GetComponentInParent<YohakuDoor>();
+            return door;
         }
 
         private void Update()
@@ -52,6 +71,8 @@ namespace Yohaku
             prompt = interactionPrompt;
             breakerIndex = index;
             door = doorMechanism;
+            if (kind == YohakuInteractionKind.Door)
+                ResolveDoorReference();
         }
 
         public bool Interact(YohakuGameDirector director)
@@ -62,8 +83,10 @@ namespace Yohaku
             switch (kind)
             {
                 case YohakuInteractionKind.Door:
-                    if (door == null) door = GetComponent<YohakuDoor>();
-                    succeeded = door != null && door.Toggle(director);
+                    YohakuDoor mechanism = ResolveDoorReference();
+                    succeeded = mechanism != null && mechanism.Toggle(director);
+                    if (mechanism == null && director != null)
+                        director.ShowStatus("Не найдена механика этой двери. Проверьте Door в Inspector.");
                     break;
                 case YohakuInteractionKind.Breaker:
                     succeeded = director.ActivateBreaker(breakerIndex);
@@ -89,11 +112,13 @@ namespace Yohaku
 
     public sealed class YohakuDoor : MonoBehaviour
     {
-        [SerializeField] private float openAngle = -105f;
-        [SerializeField] private float animationSpeed = 4.8f;
+        [SerializeField, Min(0.1f)] private float openDistance = 1.3f;
+        [SerializeField, Min(0.1f)] private float animationSpeed = 3.6f;
         [SerializeField] private bool locked;
-        private Quaternion closedRotation;
-        private Quaternion openRotation;
+        [SerializeField] private Vector3 localSlideDirection = Vector3.left;
+
+        private Vector3 closedPosition;
+        private Vector3 openPosition;
         private bool isOpen;
         private bool initialized;
 
@@ -104,21 +129,30 @@ namespace Yohaku
             Initialize();
         }
 
+        private void OnValidate()
+        {
+            openDistance = Mathf.Max(.1f, openDistance);
+            animationSpeed = Mathf.Max(.1f, animationSpeed);
+            if (localSlideDirection.sqrMagnitude < .001f)
+                localSlideDirection = Vector3.left;
+            localSlideDirection.Normalize();
+        }
+
         private void Initialize()
         {
             if (initialized) return;
-            closedRotation = transform.localRotation;
-            // Claude's FBX exports the pivot at the left hinge. Rotate around local Y;
-            // translating the complete door root was incorrect for this authored mesh.
-            openRotation = closedRotation * Quaternion.Euler(0f, openAngle, 0f);
+            closedPosition = transform.localPosition;
+            Vector3 direction = localSlideDirection.sqrMagnitude > .001f
+                ? localSlideDirection.normalized : Vector3.left;
+            openPosition = closedPosition + direction * openDistance;
             initialized = true;
         }
 
         private void Update()
         {
             if (!initialized) Initialize();
-            Quaternion target = isOpen ? openRotation : closedRotation;
-            transform.localRotation = Quaternion.Slerp(transform.localRotation, target,
+            Vector3 target = isOpen ? openPosition : closedPosition;
+            transform.localPosition = Vector3.Lerp(transform.localPosition, target,
                 1f - Mathf.Exp(-animationSpeed * Time.deltaTime));
         }
 
@@ -145,5 +179,4 @@ namespace Yohaku
             locked = value;
         }
     }
-}
 }
