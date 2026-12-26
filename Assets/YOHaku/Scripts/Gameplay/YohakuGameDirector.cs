@@ -15,6 +15,7 @@ namespace Yohaku
         [SerializeField] private ColdAndHeartbeat survival;
         [SerializeField] private YohakuFlashlightBattery flashlightBattery;
         [SerializeField] private Camera playerCamera;
+        [SerializeField] private YohakuScareDirector scareDirector;
         private Vector3 standingCameraPosition;
         private Quaternion standingCameraRotation;
         private float lossElapsed;
@@ -64,6 +65,30 @@ namespace Yohaku
             survival = coldSystem;
             flashlightBattery = batterySystem;
             playerCamera = playerTransform != null ? playerTransform.GetComponentInChildren<Camera>(true) : null;
+            scareDirector = GetComponent<YohakuScareDirector>();
+            if (scareDirector == null)
+                scareDirector = gameObject.AddComponent<YohakuScareDirector>();
+            scareDirector.Configure(playerCamera);
+        }
+
+        // Called by the Listener when it first spots the player.
+        public void TriggerListenerReveal()
+        {
+            if (IsTerminal || !episodeStarted) return;
+            if (scareDirector == null)
+                scareDirector = GetComponent<YohakuScareDirector>();
+            if (scareDirector != null) scareDirector.TriggerReveal();
+            ShowStatus("Вы чувствуете, что за вами наблюдают.", 2.4f);
+        }
+
+        // Rare near-miss effects are delegated to the scare director, which applies
+        // its own cooldown and probability so they cannot fire on every update.
+        public void TryTriggerNearMiss()
+        {
+            if (IsTerminal || !episodeStarted) return;
+            if (scareDirector == null)
+                scareDirector = GetComponent<YohakuScareDirector>();
+            if (scareDirector != null) scareDirector.TryTriggerNearMiss();
         }
 
         public void BeginEpisode()
