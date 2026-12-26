@@ -28,6 +28,9 @@ public static class YohakuEpisodeBuilder
     {
         if (interactive && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
+        // The gameplay scripts use the legacy key API and GUI key-event fallback.
+        PlayerSettings.activeInputHandler = PlayerSettings.ActiveInputHandler.Both;
+
         var stationPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(StationPrefabPath);
         var listenerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ListenerPrefabPath);
         if (stationPrefab == null || listenerPrefab == null)
