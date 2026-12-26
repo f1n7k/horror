@@ -127,36 +127,66 @@ public static class YohakuEpisodeBuilder
 
     private static void EnsureRuntimeDoorInteractions(GameObject station)
     {
+        if (station == null) return;
         foreach (Transform target in station.GetComponentsInChildren<Transform>(true))
         {
-            if (!target.name.StartsWith("Door_", StringComparison.Ordinal)) continue;
+            if (target.name.StartsWith("Door_", StringComparison.Ordinal))
+                ConfigureDoorTarget(target);
+        }
+    }
 
-            var door = target.GetComponent<YohakuDoor>();
-            if (door == null) door = target.gameObject.AddComponent<YohakuDoor>();
-
-            var interactable = target.GetComponent<YohakuInteractable>();
-            if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
-            interactable.Configure(YohakuInteractionKind.Door,
-                "ОТКРЫТЬ / ЗАКРЫТЬ", -1, door);
-
-            if (target.GetComponent<Collider>() == null &&
-                target.GetComponentsInChildren<Collider>(true).Length == 0)
+    [MenuItem("YOHaku/5. Repair Door Links In Current Scene")]
+    public static void RepairDoorLinksInCurrentScene()
+    {
+        int repaired = 0;
+        foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+        {
+            foreach (Transform target in root.GetComponentsInChildren<Transform>(true))
             {
-                var renderers = target.GetComponentsInChildren<Renderer>(true);
-                if (renderers.Length > 0)
-                {
-                    Bounds bounds = renderers[0].bounds;
-                    for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
-                    var collider = target.gameObject.AddComponent<BoxCollider>();
-                    collider.center = target.InverseTransformPoint(bounds.center);
-                    Vector3 scale = target.lossyScale;
-                    collider.size = new Vector3(
-                        bounds.size.x / Mathf.Max(Mathf.Abs(scale.x), .0001f),
-                        bounds.size.y / Mathf.Max(Mathf.Abs(scale.y), .0001f),
-                        bounds.size.z / Mathf.Max(Mathf.Abs(scale.z), .0001f));
-                }
+                if (!target.name.StartsWith("Door_", StringComparison.Ordinal)) continue;
+                ConfigureDoorTarget(target);
+                repaired++;
             }
         }
+
+        EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+        EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+        AssetDatabase.SaveAssets();
+        Debug.Log($"YŌHAKU: checked and linked {repaired} door objects in the open scene.");
+        EditorUtility.DisplayDialog("YŌHAKU", $"Проверено дверей: {repaired}.\\nДля каждой двери назначена YohakuDoor и ссылка в YohakuInteractive. Сцена сохранена.", "OK");
+    }
+
+    private static void ConfigureDoorTarget(Transform target)
+    {
+        var door = target.GetComponent<YohakuDoor>();
+        if (door == null) door = target.gameObject.AddComponent<YohakuDoor>();
+
+        var interactable = target.GetComponent<YohakuInteractable>();
+        if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
+        interactable.Configure(YohakuInteractionKind.Door,
+            "ОТКРЫТЬ / ЗАКРЫТЬ", -1, door);
+
+        if (target.GetComponent<Collider>() == null &&
+            target.GetComponentsInChildren<Collider>(true).Length == 0)
+        {
+            var renderers = target.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds bounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                var collider = target.gameObject.AddComponent<BoxCollider>();
+                collider.center = target.InverseTransformPoint(bounds.center);
+                Vector3 scale = target.lossyScale;
+                collider.size = new Vector3(
+                    bounds.size.x / Mathf.Max(Mathf.Abs(scale.x), .0001f),
+                    bounds.size.y / Mathf.Max(Mathf.Abs(scale.y), .0001f),
+                    bounds.size.z / Mathf.Max(Mathf.Abs(scale.z), .0001f));
+            }
+        }
+
+        EditorUtility.SetDirty(target.gameObject);
+        EditorUtility.SetDirty(door);
+        EditorUtility.SetDirty(interactable);
     }
 
     private static YohakuWaypointNode[] CreateNavigationGraph()
