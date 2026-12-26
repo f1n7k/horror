@@ -14,6 +14,7 @@ namespace Yohaku
         [SerializeField] private float snowHeight = 22f;
 
         private Transform dome;
+        private Transform endlessSnow;
         private ParticleSystem snowfall;
         private Material domeMaterial;
         private Material snowMaterial;
@@ -28,6 +29,7 @@ namespace Yohaku
                 if (player != null) followTarget = player.transform;
             }
             CreateDarkDome();
+            CreateEndlessSnow();
             CreateSnowfall();
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
@@ -42,6 +44,7 @@ namespace Yohaku
             if (followTarget == null) return;
             Vector3 position = followTarget.position;
             if (dome != null) dome.position = position;
+            if (endlessSnow != null) endlessSnow.position = new Vector3(position.x, -.035f, position.z);
             if (snowfall != null)
             {
                 Vector3 emitter = position + Vector3.up * (snowHeight * .45f);
@@ -71,6 +74,29 @@ namespace Yohaku
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             dome = go.transform;
+        }
+
+
+        private void CreateEndlessSnow()
+        {
+            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Polar_Endless_Snowfield";
+            ground.transform.position = new Vector3(0f, -.035f, 0f);
+            ground.transform.localScale = new Vector3(220f, 1f, 220f);
+            var collider = ground.GetComponent<Collider>();
+            if (collider != null) Destroy(collider);
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var material = new Material(shader);
+            if (material.HasProperty("_BaseColor"))
+                material.SetColor("_BaseColor", new Color(.48f, .57f, .64f, 1f));
+            if (material.HasProperty("_Color"))
+                material.SetColor("_Color", new Color(.48f, .57f, .64f, 1f));
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .12f);
+            ground.GetComponent<Renderer>().sharedMaterial = material;
+            ground.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ground.GetComponent<Renderer>().receiveShadows = true;
+            endlessSnow = ground.transform;
         }
 
         private void CreateSnowfall()
@@ -128,6 +154,8 @@ namespace Yohaku
         {
             if (domeMaterial != null) Destroy(domeMaterial);
             if (snowMaterial != null) Destroy(snowMaterial);
+            if (endlessSnow != null && endlessSnow.GetComponent<Renderer>() != null)
+                Destroy(endlessSnow.GetComponent<Renderer>().sharedMaterial);
         }
     }
 }
