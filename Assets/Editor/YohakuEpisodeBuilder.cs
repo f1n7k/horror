@@ -153,7 +153,7 @@ public static class YohakuEpisodeBuilder
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
         AssetDatabase.SaveAssets();
         Debug.Log($"YŌHAKU: checked and linked {repaired} door objects in the open scene.");
-        EditorUtility.DisplayDialog("YŌHAKU", $"Проверено дверей: {repaired}.\\nДля каждой двери назначена YohakuDoor и ссылка в YohakuInteractive. Сцена сохранена.", "OK");
+        EditorUtility.DisplayDialog("YŌHAKU", $"Проверено дверей: {repaired}.\nДля каждой двери назначена YohakuDoor и ссылка в YohakuInteractive. Сцена сохранена.", "OK");
     }
 
     private static void ConfigureDoorTarget(Transform target)
