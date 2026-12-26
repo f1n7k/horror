@@ -21,6 +21,8 @@ namespace Yohaku
             if (audioDirector != null) audioDirector.SetIndoors(isInterior);
             YohakuMusicDirector musicDirector = FindFirstObjectByType<YohakuMusicDirector>();
             if (musicDirector != null) musicDirector.SetIndoors(isInterior);
+            YohakuPolarWeather weather = FindFirstObjectByType<YohakuPolarWeather>();
+            if (weather != null) weather.SetIndoors(isInterior);
         }
 
         private void OnTriggerExit(Collider other)
@@ -32,6 +34,8 @@ namespace Yohaku
             if (audioDirector != null) audioDirector.SetIndoors(!isInterior);
             YohakuMusicDirector musicDirector = FindFirstObjectByType<YohakuMusicDirector>();
             if (musicDirector != null) musicDirector.SetIndoors(!isInterior);
+            YohakuPolarWeather weather = FindFirstObjectByType<YohakuPolarWeather>();
+            if (weather != null) weather.SetIndoors(!isInterior);
         }
     }
 }
