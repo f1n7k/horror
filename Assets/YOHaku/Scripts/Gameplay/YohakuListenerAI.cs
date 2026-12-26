@@ -8,10 +8,11 @@ namespace Yohaku
     {
         private enum BrainState { Dormant, Stalking, Hunting, Attacking, Ending }
 
-        [SerializeField] private float stalkSpeed = .4f;
-        [SerializeField] private float walkSpeed = .9f;
-        [SerializeField] private float runSpeed = 4.8f;
-        [SerializeField] private float crawlSpeed = .5f;
+        [Header("Movement")]
+        [SerializeField] private float stalkSpeed = .48f;
+        [SerializeField] private float walkSpeed = 1.05f;
+        [SerializeField] private float runSpeed = 4.6f;
+        [SerializeField] private float crawlSpeed = .48f;
         [SerializeField] private float detectionRange = 7.5f;
         [SerializeField] private float attackRange = 1.55f;
 
@@ -20,36 +21,36 @@ namespace Yohaku
         [SerializeField] private Transform player;
         [SerializeField] private YohakuGameDirector director;
         [SerializeField] private YohakuWaypointNode[] navigationNodes = new YohakuWaypointNode[0];
+
         private YohakuWaypointNode[] currentRoute = new YohakuWaypointNode[0];
         private YohakuWaypointNode routeGoal;
         private int routeIndex;
         private float nextRouteRefresh;
         private BrainState state = BrainState.Dormant;
         private string currentAnimation = string.Empty;
-        private Vector3 patrolAnchor;
+        private Vector3 stalkPost = new Vector3(-10f, 0f, 13.5f);
         private float patrolClock;
         private float attackClock;
+        private float nextNearMissTime;
         private bool caughtPlayer;
 
         public void Configure(Transform playerTransform, YohakuGameDirector gameDirector)
         {
             player = playerTransform;
             director = gameDirector;
-            patrolAnchor = transform.position;
         }
 
         public void SetNavigation(YohakuWaypointNode[] nodes)
         {
             navigationNodes = nodes ?? new YohakuWaypointNode[0];
-            currentRoute = new YohakuWaypointNode[0];
-            routeGoal = null;
-            nextRouteRefresh = 0f;
+            ResetRoute();
         }
 
         private void Awake()
         {
             character = GetComponent<CharacterController>();
             animator = GetComponentInChildren<Animator>();
+
             if (character != null)
             {
                 character.height = 2.35f;
@@ -57,13 +58,16 @@ namespace Yohaku
                 character.center = new Vector3(0f, 1.175f, 0f);
                 character.stepOffset = .28f;
                 character.slopeLimit = 45f;
+                character.minMoveDistance = 0f;
             }
+
             Play("Idle", .05f);
         }
 
         private void Update()
         {
-            if (state == BrainState.Dormant || state == BrainState.Ending || player == null || character == null)
+            if (state == BrainState.Dormant || state == BrainState.Ending ||
+                player == null || character == null)
                 return;
 
             float distance = Vector3.Distance(transform.position, player.position);
@@ -72,10 +76,24 @@ namespace Yohaku
             if (state == BrainState.Stalking)
             {
                 if (distance <= detectionRange && visible)
+                {
                     state = BrainState.Hunting;
+                    ResetRoute();
+                    if (director != null) director.TriggerListenerReveal();
+                }
                 else
                 {
-                    Patrol();
+                    // Leave the machinery room through the west service aisle.
+                    // The previous circular patrol kept the creature orbiting the diesel unit.
+                    Vector3 patrolTarget = stalkPost;
+                    if (FlatDistance(transform.position, stalkPost) < 1.25f)
+                    {
+                        patrolClock += Time.deltaTime * .35f;
+                        patrolTarget += new Vector3(Mathf.Sin(patrolClock) * .85f, 0f,
+                            Mathf.Cos(patrolClock) * .55f);
+                    }
+
+                    MoveAlongRoute(patrolTarget, stalkSpeed, "Stalk", .28f, stalkSpeed / .4f);
                     return;
                 }
             }
@@ -83,13 +101,14 @@ namespace Yohaku
             if (state == BrainState.Attacking)
             {
                 attackClock -= Time.deltaTime;
-                character.SimpleMove(transform.forward * .75f);
+                character.SimpleMove(transform.forward * .55f);
+
                 if (attackClock <= 0f && !caughtPlayer)
                 {
                     if (distance <= 2.4f && visible)
                     {
                         caughtPlayer = true;
-                        if (director != null) director.PlayerLost("The Listener reached you.");
+                        if (director != null) director.PlayerLost("Слушатель добрался до вас.");
                         state = BrainState.Ending;
                     }
                     else
@@ -101,6 +120,13 @@ namespace Yohaku
                 return;
             }
 
+            if (state == BrainState.Hunting && distance < 5.2f && visible &&
+                Time.time >= nextNearMissTime)
+            {
+                nextNearMissTime = Time.time + 48f;
+                if (director != null) director.TryTriggerNearMiss();
+            }
+
             if (distance <= attackRange && visible)
             {
                 state = BrainState.Attacking;
@@ -109,56 +135,33 @@ namespace Yohaku
                 return;
             }
 
-            Vector3 destination = state == BrainState.Hunting ? GetChaseDestination() : player.position;
-            Vector3 desired = destination - transform.position;
-            desired.y = 0f;
-            if (desired.sqrMagnitude < .01f)
-            {
-                Play("Idle", .2f);
-                return;
-            }
-
-            Vector3 direction = ChooseDirection(desired.normalized);
-            float speed;
             if (!visible && distance < 6.5f)
-            {
-                speed = crawlSpeed;
-                Play("Crawl", .32f, crawlSpeed / .5f);
-            }
+                MoveAlongRoute(GetRouteDestination(player.position), crawlSpeed,
+                    "Crawl", .32f, crawlSpeed / .5f);
             else if (distance > 6f)
-            {
-                speed = runSpeed;
-                Play("Run", .22f, runSpeed / 5f);
-            }
+                MoveAlongRoute(GetRouteDestination(player.position), runSpeed,
+                    "Run", .22f, runSpeed / 5f);
             else
-            {
-                speed = walkSpeed;
-                Play("Walk", .28f, walkSpeed / .9f);
-            }
-
-            if (direction.sqrMagnitude > .01f)
-            {
-                Quaternion facing = Quaternion.LookRotation(direction, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, facing,
-                    1f - Mathf.Exp(-7f * Time.deltaTime));
-                character.SimpleMove(direction * speed);
-            }
+                MoveAlongRoute(GetRouteDestination(player.position), walkSpeed,
+                    "Walk", .28f, walkSpeed / .9f);
         }
 
         public void BeginStalking()
         {
-            if (state == BrainState.Dormant)
-            {
-                state = BrainState.Stalking;
-                patrolAnchor = transform.position;
-                Play("Stalk", .3f, stalkSpeed / .4f);
-            }
+            if (state != BrainState.Dormant) return;
+            state = BrainState.Stalking;
+            patrolClock = 0f;
+            // The Listener approaches the corridor by a route that passes west of the generator.
+            stalkPost = new Vector3(-10f, transform.position.y, 13.5f);
+            ResetRoute();
+            Play("Stalk", .3f, stalkSpeed / .4f);
         }
 
         public void BeginHunt()
         {
             if (state == BrainState.Ending) return;
             state = BrainState.Hunting;
+            ResetRoute();
             Play("Run", .25f, runSpeed / 5f);
         }
 
@@ -180,89 +183,115 @@ namespace Yohaku
             Play("Idle", .2f);
         }
 
-        private void Patrol()
+        private void MoveAlongRoute(Vector3 destination, float speed, string animation,
+            float fade, float playbackSpeed)
         {
-            patrolClock += Time.deltaTime;
-            float angle = patrolClock * .32f;
-            Vector3 target = patrolAnchor + new Vector3(Mathf.Sin(angle) * 2.2f, 0f, Mathf.Cos(angle) * 2.2f);
-            Vector3 delta = target - transform.position;
-            delta.y = 0f;
-            if (delta.magnitude > .35f)
+            Vector3 desired = destination - transform.position;
+            desired.y = 0f;
+            if (desired.sqrMagnitude < .12f)
             {
-                Vector3 direction = ChooseDirection(delta.normalized);
-                if (direction.sqrMagnitude > .01f)
-                {
-                    transform.rotation = Quaternion.Slerp(transform.rotation,
-                        Quaternion.LookRotation(direction), 1f - Mathf.Exp(-4f * Time.deltaTime));
-                    character.SimpleMove(direction * stalkSpeed);
-                    Play("Stalk", .3f, stalkSpeed / .4f);
-                    return;
-                }
+                character.SimpleMove(Vector3.zero);
+                Play("Idle", .2f);
+                return;
             }
-            character.SimpleMove(Vector3.zero);
-            Play("Idle", .35f);
+
+            Vector3 direction = ChooseDirection(desired.normalized);
+            if (direction.sqrMagnitude < .001f)
+            {
+                character.SimpleMove(Vector3.zero);
+                Play("Idle", .2f);
+                return;
+            }
+
+            Quaternion facing = Quaternion.LookRotation(direction, Vector3.up);
+            transform.rotation = Quaternion.Slerp(transform.rotation, facing,
+                1f - Mathf.Exp(-7f * Time.deltaTime));
+            character.SimpleMove(direction * speed);
+            Play(animation, fade, playbackSpeed);
         }
 
         private Vector3 ChooseDirection(Vector3 desired)
         {
-            float[] angles = { 0f, 28f, -28f, 55f, -55f, 82f, -82f, 120f, -120f, 180f };
-            Vector3 origin = transform.position + Vector3.up * .72f;
-            Vector3 best = desired;
+            float[] angles = { 0f, 24f, -24f, 48f, -48f, 72f, -72f, 110f, -110f, 180f };
+            Vector3 origin = transform.position + Vector3.up * .85f;
+            Vector3 best = Vector3.zero;
             float bestScore = float.NegativeInfinity;
 
             foreach (float angle in angles)
             {
                 Vector3 candidate = Quaternion.AngleAxis(angle, Vector3.up) * desired;
-                bool blocked = Physics.SphereCast(origin, .25f, candidate, out RaycastHit hit,
-                    .95f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-                if (blocked)
+                bool blocked = Physics.SphereCast(origin, .22f, candidate, out RaycastHit hit,
+                    1.15f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+
+                if (blocked && hit.collider != null)
                 {
-                    var door = hit.collider.GetComponentInParent<YohakuDoor>();
-                    if (door != null) door.OpenForCreature();
+                    if (hit.collider.transform == transform ||
+                        hit.collider.transform.IsChildOf(transform) ||
+                        (player != null && (hit.collider.transform == player ||
+                        hit.collider.transform.IsChildOf(player))))
+                        blocked = false;
+
+                    YohakuDoor door = hit.collider.GetComponentInParent<YohakuDoor>();
+                    if (door != null)
+                    {
+                        door.OpenForCreature();
+                        blocked = !door.IsOpen;
+                    }
                 }
 
-                float score = Vector3.Dot(candidate, desired) - (blocked ? .9f : 0f);
+                float score = Vector3.Dot(candidate, desired) - (blocked ? 1.15f : 0f);
+                if (!blocked) score += .12f;
                 if (score > bestScore)
                 {
                     bestScore = score;
-                    best = candidate;
+                    best = blocked ? Vector3.zero : candidate;
                 }
-                if (!blocked) break;
+                if (!blocked && angle == 0f) break;
             }
+
             return best;
         }
 
-        private Vector3 GetChaseDestination()
+        private Vector3 GetRouteDestination(Vector3 destination)
         {
-            if (navigationNodes == null || navigationNodes.Length == 0) return player.position;
+            if (navigationNodes == null || navigationNodes.Length == 0)
+                return destination;
 
             YohakuWaypointNode start = ClosestNode(transform.position);
-            YohakuWaypointNode goal = ClosestNode(player.position);
-            if (start == null || goal == null) return player.position;
+            YohakuWaypointNode goal = ClosestNode(destination);
+            if (start == null || goal == null) return destination;
 
             if (Time.time >= nextRouteRefresh || goal != routeGoal || currentRoute.Length == 0)
             {
                 currentRoute = FindRoute(start, goal);
                 routeIndex = currentRoute.Length > 1 ? 1 : 0;
                 routeGoal = goal;
-                nextRouteRefresh = Time.time + .7f;
+                nextRouteRefresh = Time.time + .65f;
             }
 
             while (routeIndex < currentRoute.Length - 1 &&
-                   FlatDistance(transform.position, currentRoute[routeIndex].transform.position) < 1.05f)
+                   FlatDistance(transform.position, currentRoute[routeIndex].transform.position) < 1.15f)
                 routeIndex++;
 
             if (currentRoute.Length <= 1 || routeIndex >= currentRoute.Length - 1)
-                return player.position;
+                return destination;
 
             return currentRoute[routeIndex].transform.position;
+        }
+
+        private void ResetRoute()
+        {
+            currentRoute = new YohakuWaypointNode[0];
+            routeGoal = null;
+            routeIndex = 0;
+            nextRouteRefresh = 0f;
         }
 
         private YohakuWaypointNode ClosestNode(Vector3 position)
         {
             YohakuWaypointNode best = null;
             float bestDistance = float.PositiveInfinity;
-            foreach (var node in navigationNodes)
+            foreach (YohakuWaypointNode node in navigationNodes)
             {
                 if (node == null) continue;
                 float distance = (node.transform.position - position).sqrMagnitude;
@@ -275,7 +304,8 @@ namespace Yohaku
             return best;
         }
 
-        private static YohakuWaypointNode[] FindRoute(YohakuWaypointNode start, YohakuWaypointNode goal)
+        private static YohakuWaypointNode[] FindRoute(YohakuWaypointNode start,
+            YohakuWaypointNode goal)
         {
             if (start == null || goal == null) return new YohakuWaypointNode[0];
             if (start == goal) return new[] { start };
@@ -287,9 +317,9 @@ namespace Yohaku
 
             while (queue.Count > 0)
             {
-                var node = queue.Dequeue();
+                YohakuWaypointNode node = queue.Dequeue();
                 if (node == goal) break;
-                foreach (var neighbor in node.Neighbors)
+                foreach (YohakuWaypointNode neighbor in node.Neighbors)
                 {
                     if (neighbor == null || previous.ContainsKey(neighbor)) continue;
                     previous[neighbor] = node;
@@ -324,9 +354,11 @@ namespace Yohaku
             Vector3 delta = target - origin;
             float distance = delta.magnitude;
             if (distance <= .1f) return true;
+
             if (Physics.Raycast(origin, delta / distance, out RaycastHit hit, distance,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 return hit.transform == player || hit.transform.IsChildOf(player);
+
             return true;
         }
 
@@ -335,6 +367,7 @@ namespace Yohaku
             if (animator == null) return;
             animator.speed = playbackSpeed;
             if (currentAnimation == animation) return;
+
             int stateHash = Animator.StringToHash("Base Layer." + animation);
             animator.CrossFadeInFixedTime(stateHash, fade, 0);
             currentAnimation = animation;
