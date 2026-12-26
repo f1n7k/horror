@@ -44,6 +44,7 @@ public static class YohakuEpisodeBuilder
         if (station == null) throw new InvalidOperationException("Could not instantiate station prefab.");
         station.name = "YOHaku_Station_Runtime";
         station.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        EnsureRuntimeDoorInteractions(station);
 
         Transform playerSpawn = FindDeep(station.transform, "SPAWN_Player");
         Transform listenerSpawn = FindDeep(station.transform, "SPAWN_Listener");
@@ -88,6 +89,9 @@ public static class YohakuEpisodeBuilder
         listenerAI.Configure(player.transform, director);
         listenerAI.SetNavigation(CreateNavigationGraph());
         batterySystem.Configure(flashlight, director, movement);
+        var weather = player.GetComponent<YohakuPolarWeather>();
+        if (weather == null) weather = player.AddComponent<YohakuPolarWeather>();
+        weather.Configure(player.transform);
         director.Configure(listenerAI, player.transform, movement, survival, batterySystem);
 
         var interactor = player.GetComponent<YohakuPlayerInteractor>();
@@ -115,6 +119,41 @@ public static class YohakuEpisodeBuilder
         Debug.Log("YŌHAKU playable episode assembled. Start Play Mode: engage three generator breakers, start the diesel generator, transmit from Operations, then escape outside.");
         if (interactive)
             EditorUtility.DisplayDialog("YŌHAKU", "Playable episode assembled.\n\n1. Engage all three breakers in Generator.\n2. Start the diesel generator.\n3. Send an emergency transmission from Operations.\n4. Escape outside while avoiding the Listener.\n\nDesktop: WASD + right mouse button + E. Mobile: left joystick + right-side look + INTERACT.", "Let's play");
+    }
+
+
+    private static void EnsureRuntimeDoorInteractions(GameObject station)
+    {
+        foreach (Transform target in station.GetComponentsInChildren<Transform>(true))
+        {
+            if (!target.name.StartsWith("Door_", StringComparison.Ordinal)) continue;
+
+            var door = target.GetComponent<YohakuDoor>();
+            if (door == null) door = target.gameObject.AddComponent<YohakuDoor>();
+
+            var interactable = target.GetComponent<YohakuInteractable>();
+            if (interactable == null) interactable = target.gameObject.AddComponent<YohakuInteractable>();
+            interactable.Configure(YohakuInteractionKind.Door,
+                "ОТКРЫТЬ / ЗАКРЫТЬ", -1, door);
+
+            if (target.GetComponent<Collider>() == null &&
+                target.GetComponentsInChildren<Collider>(true).Length == 0)
+            {
+                var renderers = target.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length > 0)
+                {
+                    Bounds bounds = renderers[0].bounds;
+                    for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                    var collider = target.gameObject.AddComponent<BoxCollider>();
+                    collider.center = target.InverseTransformPoint(bounds.center);
+                    Vector3 scale = target.lossyScale;
+                    collider.size = new Vector3(
+                        bounds.size.x / Mathf.Max(Mathf.Abs(scale.x), .0001f),
+                        bounds.size.y / Mathf.Max(Mathf.Abs(scale.y), .0001f),
+                        bounds.size.z / Mathf.Max(Mathf.Abs(scale.z), .0001f));
+                }
+            }
+        }
     }
 
     private static YohakuWaypointNode[] CreateNavigationGraph()
