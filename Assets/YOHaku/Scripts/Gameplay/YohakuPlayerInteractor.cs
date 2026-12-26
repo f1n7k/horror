@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 namespace Yohaku
 {
@@ -10,6 +11,7 @@ namespace Yohaku
         private YohakuInteractable currentTarget;
         private YohakuInteractable[] interactables = System.Array.Empty<YohakuInteractable>();
         private float nextRegistryRefresh;
+        private readonly Dictionary<YohakuInteractable, Renderer[]> rendererCache = new Dictionary<YohakuInteractable, Renderer[]>();
 
         public void Configure(Camera cameraReference, YohakuGameDirector gameDirector)
         {
@@ -35,6 +37,9 @@ namespace Yohaku
             if (Time.unscaledTime >= nextRegistryRefresh)
             {
                 interactables = FindObjectsByType<YohakuInteractable>(FindObjectsSortMode.None);
+                rendererCache.Clear();
+                foreach (var item in interactables)
+                    if (item != null) rendererCache[item] = item.GetComponentsInChildren<Renderer>(true);
                 nextRegistryRefresh = Time.unscaledTime + 1f;
             }
 
@@ -57,7 +62,8 @@ namespace Yohaku
             {
                 if (candidate == null || !candidate.IsAvailable) continue;
 
-                Renderer[] renderers = candidate.GetComponentsInChildren<Renderer>(true);
+                rendererCache.TryGetValue(candidate, out Renderer[] renderers);
+                if (renderers == null) renderers = System.Array.Empty<Renderer>();
                 Vector3 targetPoint = candidate.transform.position;
                 float distance = Vector3.Distance(origin, targetPoint);
 
