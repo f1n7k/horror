@@ -3,23 +3,29 @@ using UnityEngine;
 namespace Yohaku
 {
     /// <summary>
-    /// Endless-looking polar exterior: dark enclosing sky, distant fog and local snowfall.
-    /// The emitter follows the player while particles remain in world space.
+    /// Local polar weather. The dome is rendered from its inside; the existing Claude
+    /// terrain remains the only walkable ground. Snow particles are slow and world-space.
     /// </summary>
     public sealed class YohakuPolarWeather : MonoBehaviour
     {
         [SerializeField] private Transform followTarget;
-        [SerializeField] private float domeRadius = 420f;
-        [SerializeField] private float snowArea = 42f;
-        [SerializeField] private float snowHeight = 22f;
+        [SerializeField] private float domeRadius = 88f;
+        [SerializeField] private float snowArea = 46f;
+        [SerializeField] private float snowHeight = 17f;
+        [SerializeField] private float snowfallRate = 780f;
 
         private Transform dome;
-        private Transform endlessSnow;
+        private Renderer domeRenderer;
         private ParticleSystem snowfall;
+        private ParticleSystemRenderer snowfallRenderer;
         private Material domeMaterial;
         private Material snowMaterial;
+        private bool indoors;
 
-        public void Configure(Transform target) { followTarget = target; }
+        public void Configure(Transform target)
+        {
+            followTarget = target;
+        }
 
         private void Awake()
         {
@@ -28,27 +34,57 @@ namespace Yohaku
                 var player = GameObject.FindWithTag("Player");
                 if (player != null) followTarget = player.transform;
             }
+
             CreateDarkDome();
-            CreateEndlessSnow();
             CreateSnowfall();
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(.018f, .035f, .055f);
-            RenderSettings.fogDensity = .0038f;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(.10f, .14f, .19f);
+            ApplyEnvironment(false);
         }
 
         private void LateUpdate()
         {
             if (followTarget == null) return;
+
             Vector3 position = followTarget.position;
             if (dome != null) dome.position = position;
-            if (endlessSnow != null) endlessSnow.position = new Vector3(position.x, -.035f, position.z);
+            if (snowfall != null)
+                snowfall.transform.position = position + Vector3.up * (snowHeight * .5f);
+        }
+
+        public void SetIndoors(bool value)
+        {
+            if (indoors == value) return;
+            indoors = value;
+            ApplyEnvironment(value);
+        }
+
+        private void ApplyEnvironment(bool interior)
+        {
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = interior
+                ? new Color(.035f, .050f, .070f)
+                : new Color(.006f, .012f, .024f);
+            // Short exterior visibility hides the edge of the generated terrain without
+            // placing a second floating plane over the walkable station ground.
+            RenderSettings.fogDensity = interior ? .0065f : .038f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = interior
+                ? new Color(.12f, .15f, .19f)
+                : new Color(.055f, .075f, .105f);
+
+            if (domeRenderer != null) domeRenderer.enabled = !interior;
             if (snowfall != null)
             {
-                Vector3 emitter = position + Vector3.up * (snowHeight * .45f);
-                snowfall.transform.position = emitter;
+                var emission = snowfall.emission;
+                emission.rateOverTime = interior ? 0f : snowfallRate;
+            }
+
+            foreach (Camera camera in Camera.allCameras)
+            {
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = interior
+                    ? new Color(.015f, .022f, .035f)
+                    : new Color(.002f, .004f, .012f);
             }
         }
 
@@ -58,67 +94,61 @@ namespace Yohaku
             go.name = "Polar_Night_Dome";
             go.transform.localScale = Vector3.one * domeRadius * 2f;
             go.transform.position = followTarget != null ? followTarget.position : Vector3.zero;
-            var collider = go.GetComponent<Collider>();
+
+            Collider collider = go.GetComponent<Collider>();
             if (collider != null) Destroy(collider);
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+            Shader shader = Shader.Find("YOHaku/PolarNightDome");
+            if (shader == null)
+                shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null)
+                shader = Shader.Find("Unlit/Color");
+
             domeMaterial = new Material(shader);
+            if (domeMaterial.HasProperty("_ZenithColor"))
+                domeMaterial.SetColor("_ZenithColor", new Color(.0015f, .003f, .009f, 1f));
+            if (domeMaterial.HasProperty("_HorizonColor"))
+                domeMaterial.SetColor("_HorizonColor", new Color(.009f, .019f, .034f, 1f));
+            if (domeMaterial.HasProperty("_StarStrength"))
+                domeMaterial.SetFloat("_StarStrength", .22f);
             if (domeMaterial.HasProperty("_BaseColor"))
-                domeMaterial.SetColor("_BaseColor", new Color(.003f, .008f, .018f, 1f));
+                domeMaterial.SetColor("_BaseColor", new Color(.003f, .006f, .014f, 1f));
             if (domeMaterial.HasProperty("_Color"))
-                domeMaterial.SetColor("_Color", new Color(.003f, .008f, .018f, 1f));
-            // Render both sides so the camera sees the inside of the sphere.
-            if (domeMaterial.HasProperty("_Cull")) domeMaterial.SetFloat("_Cull", 0f);
-            var renderer = go.GetComponent<Renderer>();
-            renderer.sharedMaterial = domeMaterial;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
+                domeMaterial.SetColor("_Color", new Color(.003f, .006f, .014f, 1f));
+            // URP Unlit exposes _Cull; the custom shader uses Cull Front.
+            if (domeMaterial.HasProperty("_Cull"))
+                domeMaterial.SetFloat("_Cull", (float)UnityEngine.Rendering.CullMode.Front);
+
+            domeRenderer = go.GetComponent<Renderer>();
+            domeRenderer.sharedMaterial = domeMaterial;
+            domeRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            domeRenderer.receiveShadows = false;
             dome = go.transform;
-        }
-
-
-        private void CreateEndlessSnow()
-        {
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Polar_Endless_Snowfield";
-            ground.transform.position = new Vector3(0f, -.035f, 0f);
-            ground.transform.localScale = new Vector3(220f, 1f, 220f);
-            var collider = ground.GetComponent<Collider>();
-            if (collider != null) Destroy(collider);
-
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var material = new Material(shader);
-            if (material.HasProperty("_BaseColor"))
-                material.SetColor("_BaseColor", new Color(.48f, .57f, .64f, 1f));
-            if (material.HasProperty("_Color"))
-                material.SetColor("_Color", new Color(.48f, .57f, .64f, 1f));
-            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .12f);
-            ground.GetComponent<Renderer>().sharedMaterial = material;
-            ground.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            ground.GetComponent<Renderer>().receiveShadows = true;
-            endlessSnow = ground.transform;
         }
 
         private void CreateSnowfall()
         {
             var go = new GameObject("Polar_Snowfall");
-            go.transform.position = followTarget != null ? followTarget.position : Vector3.zero;
-            snowfall = go.AddComponent<ParticleSystem>();
+            go.transform.position = followTarget != null
+                ? followTarget.position + Vector3.up * (snowHeight * .5f)
+                : Vector3.up * (snowHeight * .5f);
 
+            snowfall = go.AddComponent<ParticleSystem>();
             var main = snowfall.main;
             main.loop = true;
-            main.duration = 8f;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(7f, 12f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2.4f, 4.2f);
-            main.startSize = new ParticleSystem.MinMaxCurve(.018f, .055f);
-            main.startColor = new Color(.78f, .88f, 1f, .78f);
-            main.maxParticles = 3600;
+            main.duration = 12f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(18f, 26f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(.04f, .18f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.025f, .078f);
+            main.startColor = new Color(.86f, .93f, 1f, .84f);
+            main.maxParticles = 14000;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.gravityModifier = .12f;
+            main.gravityModifier = .015f;
             main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
+            main.stopAction = ParticleSystemStopAction.None;
 
             var emission = snowfall.emission;
-            emission.rateOverTime = 300f;
+            emission.rateOverTime = snowfallRate;
 
             var shape = snowfall.shape;
             shape.enabled = true;
@@ -128,34 +158,41 @@ namespace Yohaku
             var velocity = snowfall.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.World;
-            velocity.x = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-3.5f, -2.2f);
-            velocity.z = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
+            // A steady lateral polar wind with a slow, drifting fall.
+            velocity.x = new ParticleSystem.MinMaxCurve(-1.05f, -.48f);
+            velocity.y = new ParticleSystem.MinMaxCurve(-.92f, -.48f);
+            velocity.z = new ParticleSystem.MinMaxCurve(-.18f, .32f);
 
             var noise = snowfall.noise;
             noise.enabled = true;
-            noise.strength = .32f;
-            noise.frequency = .22f;
-            noise.scrollSpeed = .18f;
+            noise.strength = .12f;
+            noise.frequency = .12f;
+            noise.scrollSpeed = .07f;
+            noise.damping = true;
 
-            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            snowfallRenderer = go.GetComponent<ParticleSystemRenderer>();
             Shader particleShader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
                 ?? Shader.Find("Particles/Standard Unlit");
             snowMaterial = new Material(particleShader);
-            if (snowMaterial.HasProperty("_BaseColor")) snowMaterial.SetColor("_BaseColor", new Color(.8f, .9f, 1f, .8f));
-            if (snowMaterial.HasProperty("_Color")) snowMaterial.SetColor("_Color", new Color(.8f, .9f, 1f, .8f));
-            renderer.sharedMaterial = snowMaterial;
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.sortMode = ParticleSystemSortMode.Distance;
+            if (snowMaterial.HasProperty("_BaseColor"))
+                snowMaterial.SetColor("_BaseColor", new Color(.88f, .95f, 1f, .88f));
+            if (snowMaterial.HasProperty("_Color"))
+                snowMaterial.SetColor("_Color", new Color(.88f, .95f, 1f, .88f));
+            snowfallRenderer.sharedMaterial = snowMaterial;
+            snowfallRenderer.renderMode = ParticleSystemRenderMode.Billboard;
+            snowfallRenderer.sortMode = ParticleSystemSortMode.Distance;
+            snowfallRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            snowfallRenderer.receiveShadows = false;
+
             snowfall.Play(true);
         }
 
         private void OnDestroy()
         {
+            if (snowfall != null)
+                snowfall.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             if (domeMaterial != null) Destroy(domeMaterial);
             if (snowMaterial != null) Destroy(snowMaterial);
-            if (endlessSnow != null && endlessSnow.GetComponent<Renderer>() != null)
-                Destroy(endlessSnow.GetComponent<Renderer>().sharedMaterial);
         }
     }
 }
