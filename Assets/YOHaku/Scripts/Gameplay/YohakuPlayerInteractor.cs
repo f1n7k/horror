@@ -8,6 +8,8 @@ namespace Yohaku
         [SerializeField] private YohakuGameDirector director;
         [SerializeField] private float interactionDistance = 4.0f;
         private YohakuInteractable currentTarget;
+        private YohakuInteractable[] interactables = System.Array.Empty<YohakuInteractable>();
+        private float nextRegistryRefresh;
 
         public void Configure(Camera cameraReference, YohakuGameDirector gameDirector)
         {
@@ -23,21 +25,20 @@ namespace Yohaku
 
         private void Update()
         {
-            currentTarget = null;
             if (Time.timeScale <= 0f || viewCamera == null || director == null ||
-                !director.IsStarted || director.IsTerminal) return;
-
-            Ray ray = viewCamera.ViewportPointToRay(new Vector3(.5f, .5f, 0f));
-            if (Physics.SphereCast(ray, .22f, out RaycastHit hit, interactionDistance,
-                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                !director.IsStarted || director.IsTerminal)
             {
-                currentTarget = hit.collider.GetComponentInParent<YohakuInteractable>();
-                if (currentTarget != null && !currentTarget.IsAvailable) currentTarget = null;
+                currentTarget = null;
+                return;
             }
 
-            // Fallback for doors whose visible mesh collider is offset from the interaction pivot.
-            if (currentTarget == null)
-                currentTarget = FindNearbyTarget();
+            if (Time.unscaledTime >= nextRegistryRefresh)
+            {
+                interactables = FindObjectsByType<YohakuInteractable>(FindObjectsSortMode.None);
+                nextRegistryRefresh = Time.unscaledTime + 1f;
+            }
+
+            currentTarget = FindBestTarget();
 
 #if UNITY_EDITOR || UNITY_STANDALONE
             if (currentTarget != null && Input.GetKeyDown(KeyCode.E))
@@ -45,27 +46,56 @@ namespace Yohaku
 #endif
         }
 
-        private YohakuInteractable FindNearbyTarget()
+        private YohakuInteractable FindBestTarget()
         {
-            Vector3 center = viewCamera.transform.position + viewCamera.transform.forward * 1.35f;
-            Collider[] nearby = Physics.OverlapSphere(center, 1.45f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
             YohakuInteractable best = null;
-            float bestDistance = interactionDistance;
-            foreach (Collider candidate in nearby)
+            float bestScore = float.PositiveInfinity;
+            Vector3 origin = viewCamera.transform.position;
+            Vector3 forward = viewCamera.transform.forward;
+
+            foreach (YohakuInteractable candidate in interactables)
             {
-                YohakuInteractable target = candidate.GetComponentInParent<YohakuInteractable>();
-                if (target == null || !target.IsAvailable) continue;
-                Vector3 point = candidate.ClosestPoint(viewCamera.transform.position);
-                Vector3 delta = point - viewCamera.transform.position;
-                float distance = delta.magnitude;
-                if (distance > bestDistance || Vector3.Dot(viewCamera.transform.forward, delta.normalized) < .72f) continue;
-                if (Physics.Linecast(viewCamera.transform.position, point, out RaycastHit obstruction, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                    obstruction.collider.GetComponentInParent<YohakuInteractable>() != target) continue;
-                best = target;
-                bestDistance = distance;
+                if (candidate == null || !candidate.IsAvailable) continue;
+
+                Renderer[] renderers = candidate.GetComponentsInChildren<Renderer>(true);
+                Vector3 targetPoint = candidate.transform.position;
+                float distance = Vector3.Distance(origin, targetPoint);
+
+                if (renderers.Length > 0)
+                {
+                    float nearest = float.PositiveInfinity;
+                    foreach (Renderer renderer in renderers)
+                    {
+                        if (renderer == null) continue;
+                        Vector3 point = renderer.bounds.ClosestPoint(origin);
+                        float d = Vector3.Distance(origin, point);
+                        if (d < nearest) { nearest = d; targetPoint = point; }
+                    }
+                    distance = nearest;
+                }
+                else
+                {
+                    Collider collider = candidate.GetComponentInChildren<Collider>(true);
+                    if (collider != null)
+                    {
+                        targetPoint = collider.ClosestPoint(origin);
+                        distance = Vector3.Distance(origin, targetPoint);
+                    }
+                }
+
+                if (distance > interactionDistance + .75f) continue;
+                Vector3 direction = targetPoint - origin;
+                if (direction.sqrMagnitude < .001f) return candidate;
+                float alignment = Vector3.Dot(forward, direction.normalized);
+                if (alignment < .28f) continue;
+
+                // Prefer close objects near the screen centre; no collider or raycast is required.
+                float score = distance + (1f - alignment) * 2.4f;
+                if (score < bestScore) { bestScore = score; best = candidate; }
             }
             return best;
         }
+
         private void OnGUI()
         {
             if (Time.timeScale <= 0f || currentTarget == null || director == null ||
